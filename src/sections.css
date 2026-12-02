@@ -87,22 +87,35 @@
   height: 100vh;
   height: 100dvh;
   padding-bottom: env(safe-area-inset-bottom);
-  background: #f3f5ef;
+  font-family: var(--duty-ui-font);
+  background: #f4f1e9;
 }
 .duty-section[hidden] { display: none; }
 .duty-section-header {
+  --duty-gutter: max(clamp(16px, 3vw, 40px), calc((100% - 1540px) / 2 + 40px));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(4px + env(safe-area-inset-top)) max(clamp(16px, 3vw, 40px), calc((100% - 1540px) / 2 + 40px)) 4px;
-  background: #172f25;
-  border-bottom: 1px solid #3e594b;
+  padding-block: calc(6px + env(safe-area-inset-top)) 6px;
+  padding-inline: max(var(--duty-gutter), env(safe-area-inset-left)) max(var(--duty-gutter), env(safe-area-inset-right));
+  background: #102923;
+  border-bottom: 1px solid #e8c99a30;
 }
-.duty-section-header .button.secondary { min-height: 44px; border-color: #476254; color: #e2eee3; background: #253e32; }
-.duty-section-header .button.secondary:hover { border-color: #85a992; color: #fff; background: #355749; }
-.duty-sync-button[data-state="connected"] svg { color: #a9e3a9; }
-.duty-sync-button[data-state="searching"] svg { color: #f0d496; }
+.duty-section-header .button.secondary {
+  min-height: 44px;
+  border-color: #e8ddc638;
+  border-radius: 9px;
+  color: #f3efe3;
+  background: #fff8e70a;
+}
+.duty-section-header .button.secondary:hover { border-color: #e8c99a80; color: #fff9ec; background: #fff8e719; }
+.duty-section-header .button.secondary:focus-visible { outline-color: #e8c99a; outline-offset: 2px; }
+.duty-section-header .button svg { color: #b7c8b3; }
+.duty-section-header .duty-sync-button[data-state="connected"] svg { color: #b2deb0; }
+.duty-section-header .duty-sync-button[data-state="searching"] svg,
+.duty-section-header .duty-sync-button[data-state="offline"] svg { color: #ebc88e; }
+.duty-section-header .duty-sync-button[data-state="error"] svg { color: #f2b49c; }
 .duty-section iframe { display: block; width: 100%; height: 100%; border: 0; }
 .duty-section-header .small-button span { white-space: nowrap; }
 

@@ -1,6 +1,6 @@
 {
   "name": "step-by-step-diagnostic-navigator",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Пошаговая памятка диагностики устройств ДЦ",
   "type": "module",

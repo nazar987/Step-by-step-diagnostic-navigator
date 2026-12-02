@@ -18,7 +18,6 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -158,21 +157,20 @@ public final class DutyPeerService {
     public String createInvite() {
         return perform(() -> {
             if (pairing.key() != null) {
-                if (pairing.creator() && pairing.peerId() == null) return INVITE_PREFIX + pairing.key();
+                if (pairing.creator() && pairing.peerId() == null) return inviteForKey(pairing.key());
                 throw new IllegalStateException("График уже связан с другим устройством.");
             }
-            byte[] secret = new byte[32];
-            new SecureRandom().nextBytes(secret);
-            persist(new Pairing(pairing.id(), Base64.encodeToString(secret, BASE64_FLAGS), true, null, "", "", ""));
+            String key = Base64.encodeToString(DutyPairingCode.newKey(), BASE64_FLAGS);
+            persist(new Pairing(pairing.id(), key, true, null, "", "", ""));
             start();
-            return INVITE_PREFIX + pairing.key();
+            return inviteForKey(key);
         });
     }
 
     public JSONObject join(String code, String address) {
         return perform(() -> {
             String key = keyFromInvite(code);
-            if (key == null) throw new IllegalArgumentException("Введите полный код сопряжения.");
+            if (key == null) throw new IllegalArgumentException("Проверьте код сопряжения.");
             String manual = readAddress(address);
             if (pairing.key() != null && !pairing.key().equals(key)) {
                 throw new IllegalStateException("Сначала отключите прежнее сопряжение.");
@@ -618,7 +616,7 @@ public final class DutyPeerService {
         JSONObject saved = new JSONObject(stored);
         String id = saved.optString("id");
         if (!isDeviceId(id)) throw new IllegalStateException("Invalid device settings");
-        String key = saved.isNull("key") ? null : keyFromInvite(INVITE_PREFIX + saved.optString("key"));
+        String key = saved.isNull("key") ? null : validateKey(saved.optString("key"));
         if (!saved.isNull("key") && key == null) throw new IllegalStateException("Invalid pairing key");
         String peerId = saved.optString("peerId");
         if (key == null || !isDeviceId(peerId) || id.equals(peerId)) peerId = null;
@@ -642,8 +640,22 @@ public final class DutyPeerService {
     }
 
     private static String keyFromInvite(String value) {
-        if (value == null || !value.trim().startsWith(INVITE_PREFIX)) return null;
-        String key = value.trim().substring(INVITE_PREFIX.length());
+        if (value == null) return null;
+        String invite = value.trim();
+        if (invite.startsWith(INVITE_PREFIX)) {
+            String key = validateKey(invite.substring(INVITE_PREFIX.length()));
+            if (key != null) return key;
+        }
+        byte[] key = DutyPairingCode.decode(value);
+        return key == null ? null : Base64.encodeToString(key, BASE64_FLAGS);
+    }
+
+    private static String inviteForKey(String key) {
+        String compact = DutyPairingCode.format(Base64.decode(key, BASE64_FLAGS));
+        return compact == null ? INVITE_PREFIX + key : compact;
+    }
+
+    private static String validateKey(String key) {
         if (!key.matches("[A-Za-z0-9_-]{43}")) return null;
         byte[] raw = Base64.decode(key, BASE64_FLAGS);
         return raw.length == 32 && key.equals(Base64.encodeToString(raw, BASE64_FLAGS)) ? key : null;

@@ -137,7 +137,7 @@ function usePairingInvitation(api, run, setView) {
     } catch {
       input.current?.focus();
       input.current?.select();
-      setCopyMessage('Код выделен. Нажмите Ctrl+C, чтобы скопировать.');
+      setCopyMessage('Код выделен. Выберите «Копировать».');
     }
   }
 
@@ -159,9 +159,11 @@ function JoinDeviceForm({ draft, busy }) {
       <label className="duty-sync-field">
         <span>Код сопряжения</span>
         <input ref={draft.codeInput} type="text" spellCheck={false} autoComplete="off" maxLength={128}
-          placeholder="Вставьте код со второго устройства" value={draft.code}
+          aria-describedby="duty-pairing-code-hint"
+          placeholder="Введите или вставьте код" value={draft.code}
           onChange={event => draft.setCode(event.target.value)} required />
       </label>
+      <p id="duty-pairing-code-hint">Короткий код можно ввести без дефисов и строчными буквами.</p>
       <AddressOptions>
         <AddressField value={draft.address} onChange={draft.setAddress} />
       </AddressOptions>
@@ -177,7 +179,7 @@ function InvitationCode({ invitation, addresses }) {
   return (
     <div className="duty-sync-stack">
       <h3>Код сопряжения</h3>
-      <p>Передайте код коллеге, которому хотите открыть доступ к графику.</p>
+      <p>{invitation.code.startsWith('DC1-') ? 'Введите этот код на втором устройстве.' : 'Введите на втором устройстве пять групп по пять знаков.'}</p>
       <input ref={invitation.input} className="duty-sync-code" aria-label="Код сопряжения"
         type="text" readOnly value={invitation.code} spellCheck={false} />
       <button type="button" className="duty-sync-button duty-sync-primary" onClick={invitation.copy}>

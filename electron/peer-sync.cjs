@@ -4,13 +4,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { isIPv4 } = require('node:net');
-const { createHash, randomBytes, randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
+const { canonicalKey, newInviteKey, inviteFromKey, keyFromInvite } = require('./invite-code.cjs');
 
 const TCP_PORT = 47652;
 const DISCOVERY_PORT = 47651;
 const PROTOCOL = 'dc-duty-sync-1';
 const DOCUMENT_VERSION = 1;
-const INVITE_PREFIX = 'DC1-';
 const MAX_FRAME = 8 * 1024 * 1024;
 const MAX_BEACON = 256;
 const SEARCH_WINDOW = 15000;
@@ -26,16 +26,6 @@ const secureOptions = {
 
 function isDeviceId(value) {
   return typeof value === 'string' && ID.test(value);
-}
-
-function keyFromInvite(value) {
-  if (typeof value !== 'string') return null;
-  const invite = value.trim();
-  if (!invite.startsWith(INVITE_PREFIX)) return null;
-  const key = invite.slice(INVITE_PREFIX.length);
-  if (!/^[A-Za-z0-9_-]{43}$/.test(key)) return null;
-  const decoded = Buffer.from(key, 'base64url');
-  return decoded.length === 32 && decoded.toString('base64url') === key ? key : null;
 }
 
 function cleanName(value) {
@@ -86,7 +76,7 @@ function loadSettings(file) {
   try {
     const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (!isDeviceId(saved?.id)) throw new Error('Invalid device settings');
-    const key = keyFromInvite(INVITE_PREFIX + saved.key);
+    const key = canonicalKey(saved.key);
     if (saved.key !== null && !key) throw new Error('Invalid pairing key');
     return {
       id: saved.id,
@@ -497,12 +487,12 @@ function createPeerSync({
 
   function createInvite() {
     if (settings.key) {
-      if (settings.creator && !settings.peerId) return INVITE_PREFIX + settings.key;
+      if (settings.creator && !settings.peerId) return inviteFromKey(settings.key);
       throw new Error('График уже связан с другим ПК.');
     }
-    persist({ ...settings, key: randomBytes(32).toString('base64url'), creator: true });
+    persist({ ...settings, key: newInviteKey(), creator: true });
     start();
-    return INVITE_PREFIX + settings.key;
+    return inviteFromKey(settings.key);
   }
 
   function search(address) {
@@ -518,7 +508,7 @@ function createPeerSync({
 
   function join(code, address) {
     const key = keyFromInvite(code);
-    if (!key) throw new Error('Введите полный код сопряжения.');
+    if (!key) throw new Error('Проверьте код сопряжения и попробуйте ещё раз.');
     const manualAddress = readAddress(address);
     if (settings.key && settings.key !== key) throw new Error('Сначала отключите прежнее сопряжение.');
     if (!settings.key) persist({ ...settings, key, creator: false, manualAddress });

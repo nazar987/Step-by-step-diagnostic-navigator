@@ -9,6 +9,7 @@ const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
 const path = require('node:path');
 const os = require('node:os');
+const { inviteFromKey, keyFromInvite } = require('../electron/invite-code.cjs');
 const { createPeerSync } = require('../electron/peer-sync.cjs');
 
 async function unusedPorts(count) {
@@ -39,6 +40,21 @@ async function unusedDiscoveryPort() {
   return port;
 }
 
+test('compact codes tolerate formatting and ambiguous characters and reject an incorrect check character', () => {
+  const expectedKey = 'REMxMDEyMzQ1Njc4OUFCQ0RFRkdISktNecqsgsqyfag';
+  const invite = 'DC101-23456-789AB-CDEFG-HJKMS';
+  assert.equal(inviteFromKey(expectedKey), invite);
+  assert.equal(keyFromInvite(invite), expectedKey);
+  // The shortened form may also start with DC1- when regrouped manually.
+  assert.equal(keyFromInvite(' \tDC1-ol23456789abcdefghjkmS\r\n'), expectedKey);
+  assert.equal(keyFromInvite(invite.slice(0, -1) + '0'), null);
+  assert.equal(keyFromInvite(invite.replace('S', 'ſ')), null);
+
+  const oldKey = Buffer.alloc(32, 255).toString('base64url');
+  assert.equal(inviteFromKey(oldKey), 'DC1-' + oldKey);
+  assert.equal(keyFromInvite(' DC1-' + oldKey + '\t'), oldKey);
+});
+
 test('paired peers reconnect after both processes restart without another join or search', async t => {
   const temp = await fs.realpath(os.tmpdir());
   const root = await fs.mkdtemp(path.join(temp, 'dc-duty-peers-'));
@@ -63,7 +79,7 @@ test('paired peers reconnect after both processes restart without another join o
     return service;
   }
 
-  const first = peer('first', portA, portB);
+  let first = peer('first', portA, portB);
   const second = peer('second', portB, portA);
   const other = peer('other', portOther, portA);
   const initialA = { changes: ['смена 5-го'] };
@@ -72,8 +88,10 @@ test('paired peers reconnect after both processes restart without another join o
   second.publish(initialB);
   assert.equal(first.getStatus().state, 'idle');
   const invite = first.createInvite();
-  assert.match(invite, /^DC1-[A-Za-z0-9_-]{43}$/);
+  assert.match(invite, /^(?:[0-9A-HJKMNP-TV-Z]{5}-){4}[0-9A-HJKMNP-TV-Z]{5}$/);
   assert.equal(first.createInvite(), invite);
+  assert.throws(() => second.join(invite.slice(0, -1)), /Проверьте код сопряжения/);
+  assert.equal(second.getStatus().paired, false);
   assert.throws(() => second.join(invite, '203.0.113.1'), /локальный IPv4/);
 
   other.join('DC1-' + randomBytes(32).toString('base64url'), '127.0.0.1');
@@ -83,7 +101,11 @@ test('paired peers reconnect after both processes restart without another join o
   assert.notEqual(other.getStatus().state, 'connected');
   other.close();
 
-  second.join(invite, '127.0.0.1');
+  first.close();
+  first = peer('first', portA, portB);
+  first.publish(initialA);
+  assert.equal(first.createInvite(), invite);
+  second.join(invite.toLowerCase().replaceAll('-', ' '), '127.0.0.1');
   await waitFor(() => first.getDocument() && second.getDocument(), 'both peers receive a document');
   assert.deepEqual(first.getDocument(), initialB);
   assert.deepEqual(second.getDocument(), initialA);
@@ -141,13 +163,13 @@ test('a same-link discovery announcement starts the authenticated exchange', asy
   second.publish({ shifts: 2 });
   const invite = first.createInvite();
   second.join(invite);
-  const readId = async name => JSON.parse(await fs.readFile(path.join(root, name, 'duty-peers.json'), 'utf8')).id;
-  const [idA, idB] = await Promise.all([readId('first'), readId('second')]);
+  const readSettings = async name => JSON.parse(await fs.readFile(path.join(root, name, 'duty-peers.json'), 'utf8'));
+  const [{ id: idA, key }, { id: idB }] = await Promise.all([readSettings('first'), readSettings('second')]);
   // The receiving peer has no configured address or previous connection.
   const id = idA < idB ? idB : idA;
   const listenPort = idA < idB ? discoveryA : discoveryB;
   const protocol = 'dc-duty-sync-1';
-  const group = createHash('sha256').update(protocol).update(Buffer.from(invite.slice(4), 'base64url')).digest('base64url').slice(0, 22);
+  const group = createHash('sha256').update(protocol).update(Buffer.from(key, 'base64url')).digest('base64url').slice(0, 22);
   for (let attempt = 0; attempt < 20 && !first.getDocument(); attempt++) {
     beaconSocket.send(JSON.stringify({ protocol, group, id }), listenPort, '127.0.0.1');
     await delay(50);
@@ -194,7 +216,10 @@ test('a corrupt authenticated snapshot leaves the last verified document and pai
     assert.equal(path.dirname(await fs.realpath(root)), temp);
     await fs.rm(root, { recursive: true, force: true });
   });
-  const secret = Buffer.from(service.createInvite().slice(4), 'base64url');
+  const settings = path.join(root, 'duty-peers.json');
+  service.createInvite();
+  const { key } = JSON.parse(await fs.readFile(settings, 'utf8'));
+  const secret = Buffer.from(key, 'base64url');
   const id = randomUUID();
   function write(socket, data) {
     socket.write(JSON.stringify(data) + '\n');
@@ -226,7 +251,6 @@ test('a corrupt authenticated snapshot leaves the last verified document and pai
   write(socket, frame(original));
   await waitFor(() => received.length === 1, 'verified snapshot reaches the application');
   const verifiedAt = service.getStatus().lastSync;
-  const settings = path.join(root, 'duty-peers.json');
   const savedSettings = await fs.readFile(settings, 'utf8');
 
   const bad = { ...frame({ shifts: ['смена 6-го'] }), payload: JSON.stringify({ shifts: ['повреждённые данные'] }) };

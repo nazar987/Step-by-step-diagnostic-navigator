@@ -5,10 +5,10 @@
 ## Репозиторий и приложение
 
 - Репозиторий: https://github.com/nazar987/Step-by-step-diagnostic-navigator
-- Основная ветка: `main`. Релиз: `v0.3.0`.
+- Основная ветка `main`. Текущий релиз `v0.4.0`.
 - Windows: Electron, portable EXE для x64. Android: Capacitor, release APK.
 - Общий интерфейс: React и JavaScript, сборка Vite. Electron не используется на Android.
-- Android application ID: `ru.navigator.dc`, `versionName 0.3.0`, `versionCode 3`.
+- Android использует `applicationId ru.navigator.dc`, `versionName 0.4.0` и `versionCode 4`.
 - Приложение работает локально: сервер, учётная запись и доступ к оборудованию не нужны.
 - В базе 8 разделов, 40 узлов, 28 результатов; на SVG-панели 50 индикаторов.
 

@@ -4,7 +4,7 @@
   --ip-muted: #a7bdb1;
   --ip-light: #eef5ef;
   --ip-accent: #c8f0a4;
-  padding: 22px 20px 0;
+  padding: 16px 18px 0;
   min-width: 0;
   color: var(--ip-light);
   background: var(--ip-bg);
@@ -23,7 +23,7 @@
 .indicator-panel .ip-icon-button:disabled { opacity: .35; cursor: default; }
 .indicator-panel .ip-icon-button:disabled:hover { background: #203d31; border-color: #3e5a4e; }
 .indicator-panel button:focus-visible, .indicator-panel select:focus-visible { outline: 2px solid var(--ip-accent); outline-offset: 3px; }
-.indicator-panel .ip-presets { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 4px; gap: 3px; margin: 23px 0 12px; border: 1px solid #2e4d3e; border-radius: 11px; background: #0c221a; }
+.indicator-panel .ip-presets { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 4px; gap: 3px; margin: 12px 0 4px; border: 1px solid #2e4d3e; border-radius: 11px; background: #0c221a; }
 .indicator-panel .ip-presets button { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; min-width: 0; min-height: 44px; padding: 7px 5px; font-size: 12px; font-weight: 500; line-height: 1.4; border: 0; border-radius: 7px; background: none; color: #b3c8ba; }
 .indicator-panel .ip-presets button>span { min-width: 0; text-align: center; }
 .indicator-panel .ip-presets .lucide { flex-shrink: 0; }
@@ -37,18 +37,22 @@
 .indicator-panel .ip-context .ip-context-detail { margin-top: 8px; color: #c1d7c2; font-size: 12px; line-height: 1.65; }
 .indicator-panel .ip-context-label { display: block; color: #c9e6b3; font-size: 9px; letter-spacing: 1.3px; margin-bottom: 5px; }
 .indicator-panel .ip-context button { display: flex; align-items: center; min-height: 44px; gap: 3px; padding: 0; background: none; color: #d6efbf; border: 0; font-size: 12px; margin-top: 2px; }
-.indicator-panel .ip-view-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 5px; }
+.indicator-panel .ip-view-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
 .indicator-panel .ip-view-label { font-size: 12px; font-weight: 500; color: #b4c8bc; white-space: nowrap; }
 .indicator-panel .ip-view-label b { color: #e0eddf; font-family: Consolas, monospace; font-size: 12px; font-weight: 500; margin-left: 6px; }
 .indicator-panel .ip-view-label>span { color: #8ba799; font: 11px Consolas, monospace; }
 .indicator-panel .ip-view-toggle { min-height: 44px; display: inline-flex; align-items: center; gap: 7px; background: none; color: #d6e9c8; border: 0; padding: 6px 0 6px 8px; font-size: 12px; line-height: 1.4; text-align: right; }
 .indicator-panel .ip-view-toggle:hover { color: #fff; }
-.indicator-panel .ip-housing { padding: 0; border: 1px solid #6b776b; border-radius: 10px; overflow: auto; max-width: 100%; scrollbar-width: thin; scrollbar-color: #75917c #1a3326; background: #999e94; overscroll-behavior-x: contain; box-shadow: inset 0 0 0 2px #0f211c, 0 5px 9px #0002; }
-.indicator-panel .ip-housing .led-panel { width: 100%; min-width: 260px; height: 300px; display: block; overflow: hidden; background: #9a9f94; }
-.indicator-panel .ip-all .led-panel { min-width: 960px; height: auto; aspect-ratio: 1153 / 280; }
+.indicator-panel .ip-housing { border: 1px solid #6b776b; border-radius: 10px; overflow: hidden; background: #999e94; }
+.indicator-panel .ip-housing .led-panel { width: 100%; display: block; background: #9a9f94; }
+.indicator-panel .ip-section .led-panel { height: min(300px, 42dvh); }
+.indicator-panel .ip-all > .led-panel { height: auto; aspect-ratio: 1153 / 280; }
+.indicator-panel .ip-bank-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; border: 0; border-radius: 0; background: transparent; }
+.indicator-panel .ip-bank-tile { min-width: 0; border: 1px solid #6b776b; border-radius: 9px; overflow: hidden; background: #203d31; }
+.indicator-panel .ip-bank-tile p { min-height: 3em; display: grid; place-items: center; margin: 0; padding: 3px 4px; color: #e2eddf; font-size: 11px; line-height: 1.3; text-align: center; }
+.indicator-panel .ip-bank-tile .led-panel { height: auto; aspect-ratio: 246 / 225; }
 .indicator-panel .ip-grain { mix-blend-mode: soft-light; pointer-events: none; }
 .indicator-panel .led-cell { cursor: pointer; outline: none; }
-.indicator-panel .led-cell[aria-hidden="true"] { visibility: hidden; }
 .indicator-panel .led-hit { fill: transparent; stroke: transparent; stroke-width: 1.5; }
 .indicator-panel .led-cell.selected .led-hit { stroke: #143c2a99; }
 .indicator-panel .led-cell:hover .led-hit { fill: #d2eab532; stroke: #173e26; }
@@ -69,8 +73,7 @@
 .indicator-panel .ip-bank-select { display: block; flex: 1; min-width: 0; }
 .indicator-panel .ip-bank-select select { display: block; width: 100%; min-height: 44px; border: 1px solid #3c594a; background: #203c2f; border-radius: 9px; color: #e2eadb; padding: 8px 23px 8px 9px; font-size: 12px; line-height: 1.5; text-overflow: ellipsis; }
 .indicator-panel select option { background: #203c2f; color: #eff5e9; }
-.indicator-panel .ip-scroll-hint { font-size: 12px; color: #b2c6b6; line-height: 1.6; margin: 12px 0 5px; }
-.indicator-panel .ip-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 0 17px; margin: 0; border-bottom: 1px solid #375246; color: #bed0c1; font-size: 11px; }
+.indicator-panel .ip-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 0 12px; margin: 0; border-bottom: 1px solid #375246; color: #bed0c1; font-size: 11px; }
 .indicator-panel .ip-legend>span { display: inline-flex; align-items: center; gap: 5px; }
 .indicator-panel .ip-state-icon { flex-shrink: 0; }
 .indicator-panel .ip-state-off { color: #acbfb1; }
@@ -87,14 +90,14 @@
 .indicator-panel .ip-controls label { min-width: 0; display: block; }
 .indicator-panel .ip-controls label>span { display: block; font-size: 11px; line-height: 1.5; color: #a5bdac; margin-bottom: 5px; }
 .indicator-panel .ip-controls select { display: block; width: 100%; min-width: 0; min-height: 46px; padding: 10px 24px 10px 10px; font: 13px "Segoe UI", Arial, sans-serif; line-height: 1.5; color: #f1f5e9; background: #243e31; border: 1px solid #4b6555; border-radius: 9px; }
-.indicator-panel .ip-caption { color: #b3c6b7; font-size: 12px; line-height: 1.75; margin: 15px 0 17px; }
+.indicator-panel .ip-caption { color: #b3c6b7; font-size: 12px; line-height: 1.6; margin: 7px 0 5px; }
 .indicator-panel .ip-caption button { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; padding: 0; min-height: 44px; color: #d3edba; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
-.indicator-panel .ip-simulation { margin: 0 -20px; padding: 14px 20px; display: flex; align-items: flex-start; gap: 7px; color: #a7c0ad; background: #0e241b; border-top: 1px solid #2c4939; font-size: 10px; line-height: 1.6; }
+.indicator-panel .ip-simulation { margin: 0 -18px; padding: 10px 18px; display: flex; align-items: flex-start; gap: 7px; color: #a7c0ad; background: #0e241b; border-top: 1px solid #2c4939; font-size: 10px; line-height: 1.6; }
 .indicator-panel .ip-simulation>.lucide { flex-shrink: 0; margin-top: 1px; color: #b9d7a3; }
 .indicator-panel.instrument-expanded { padding: 24px 24px 0; }
 .indicator-panel.instrument-expanded .ip-simulation { margin: 0 -24px; padding-left: 24px; padding-right: 24px; }
 .indicator-panel.instrument-expanded .ip-presets { max-width: 520px; }
-.indicator-panel.instrument-expanded .ip-housing.ip-section .led-panel { height: 340px; }
+.indicator-panel.instrument-expanded .ip-housing.ip-section .led-panel { height: min(340px, 42dvh); }
 .indicator-panel.instrument-expanded .ip-bank-navigation, .indicator-panel.instrument-expanded .ip-controls, .indicator-panel.instrument-expanded .ip-manual-heading { max-width: 520px; }
 .indicator-panel.instrument-expanded .ip-legend { gap: 20px; }
 @media (max-width: 400px) {
