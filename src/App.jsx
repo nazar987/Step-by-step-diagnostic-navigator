@@ -6,6 +6,7 @@ import { version as appVersion } from '../package.json';
 import Panel from './components/Panel.jsx';
 import Tree from './components/Tree.jsx';
 import Modal from './components/Modal.jsx';
+import HomeLink from './components/HomeLink.jsx';
 
 const STORAGE_KEY = 'dc-navigator-session-v1';
 function loadSession() {
@@ -77,7 +78,7 @@ export default function App() {
       <div className="sidebar-separator"/><div className="sidebar-label">РАЗДЕЛЫ ДИАГНОСТИКИ <span>08</span></div><nav className="category-nav" aria-label="Разделы диагностики">{categories.map((c,i) => { const CategoryIcon = categoryIcons[i]; return <button key={c.next} className={currentCategory === i && mode === 'wizard' ? 'selected' : ''} onClick={() => navigate(c.next)}><CategoryIcon aria-hidden="true" size={17}/>{categoryShort[i]}<ChevronRight aria-hidden="true" size={13}/></button>; })}</nav>
       <div className="sidebar-bottom"><span className="offline-badge"><WifiOff aria-hidden="true" size={14}/> Работает без интернета</span><p>Локальная база · прототип {appVersion}</p><div className="platforms"><Monitor aria-hidden="true" size={14}/><span>Desktop</span><span>·</span><Smartphone aria-hidden="true" size={14}/><span>Android</span></div></div>
     </aside>
-    <div className="workspace"><header className="topbar"><div className="topbar-crumb">Устройства ДЦ <ChevronRight aria-hidden="true" size={13}/><strong>{mode === 'tree' ? 'Дерево алгоритма' : mode === 'reference' ? 'База материалов' : 'Диагностика'}</strong></div><div className="topbar-actions"><span className="prototype-tag"><HardDrive aria-hidden="true" size={14}/> Локальная памятка</span><button className="button secondary small-button" aria-label="Начать заново" title="Начать заново" onClick={() => setModal({ type: 'reset' })}><RotateCcw aria-hidden="true" size={16}/><span>Начать заново</span></button></div></header>
+    <div className="workspace"><header className="topbar"><div className="topbar-crumb">Устройства ДЦ <ChevronRight aria-hidden="true" size={13}/><strong>{mode === 'tree' ? 'Дерево алгоритма' : mode === 'reference' ? 'База материалов' : 'Диагностика'}</strong></div><div className="topbar-actions"><span className="prototype-tag"><HardDrive aria-hidden="true" size={14}/> Локальная памятка</span><HomeLink /><button className="button secondary small-button" aria-label="Начать заново" title="Начать заново" onClick={() => setModal({ type: 'reset' })}><RotateCcw aria-hidden="true" size={16}/><span>Начать заново</span></button></div></header>
       <main>
         {mode === 'tree' ? <Tree onNavigate={navigate}/> : mode === 'reference' ? <Reference openSource={openSource}/> : <>
           <div className="page-eyebrow"><ListChecks aria-hidden="true" size={15}/> ПОШАГОВАЯ ДИАГНОСТИКА <span className="eyebrow-rule"/></div>

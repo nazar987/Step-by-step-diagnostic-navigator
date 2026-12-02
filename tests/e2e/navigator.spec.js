@@ -7,7 +7,7 @@ test('Every diagnostic result is reachable through its actual answers', async ({
   page.on('pageerror', e => errors.push(e.message));
   for (const [id, node] of Object.entries(graph)) {
     if (node.type !== 'result') continue;
-    await page.goto('/');
+    await page.goto('/#/navigator');
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     const route = findPath(id);
@@ -23,7 +23,7 @@ test('Every diagnostic result is reachable through its actual answers', async ({
 });
 
 test('Back, saved notes, unknown answer, source modal, and restart', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/navigator');
   await page.locator('.options').getByRole('button', { name: 'Нет ТУ, приём ЦС нормальный' }).click();
   await page.getByPlaceholder('Номер ЛП, наблюдаемый индикатор, условия проявления…').fill('ЛП 23, ПР ТУ горит');
   await page.reload();
@@ -47,7 +47,7 @@ test('Back, saved notes, unknown answer, source modal, and restart', async ({ pa
 });
 
 test('Tree search opens a result and restores its question history', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/navigator');
   await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('button', { name: 'Всё дерево' }).click();
   await expect(page.locator('.tree-group')).toHaveCount(8);
   await page.getByRole('textbox', { name: 'Поиск по дереву' }).fill('8СТ');
@@ -58,7 +58,7 @@ test('Tree search opens a result and restores its question history', async ({ pa
 });
 
 test('SVG controls are accessible and blinking can be paused', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/navigator');
   await expect(page.locator('.led-panel [role=button]')).toHaveCount(50);
   const led = page.getByRole('button', { name: 'ПР ТУ: состояние не задано. Изменить состояние', exact: true });
   await led.focus(); await page.keyboard.press('Enter');
@@ -73,7 +73,7 @@ test('SVG controls are accessible and blinking can be paused', async ({ page }) 
 });
 
 test('Mobile layout, offline navigation, and screenshots', async ({ page, context }) => {
-  await page.goto('/');
+  await page.goto('/#/navigator');
   if (process.env.NAVIGATOR_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.NAVIGATOR_SCREENSHOTS, 'navigator-desktop.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   if (process.env.NAVIGATOR_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.NAVIGATOR_SCREENSHOTS, 'navigator-mobile.png'), fullPage: true });

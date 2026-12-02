@@ -1,0 +1,1254 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173f32">
+  <title>График дежурств участка ДЦ</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20342b;
+      --muted: #54665b;
+      --line: #e1e6de;
+      --border: #cdd8cf;
+      --paper: #f3f5ef;
+      --surface: #fffefa;
+      --subtle: #f7f8f3;
+      --accent: #205844;
+      --accent-deep: #173f32;
+      --weekend: #f8f0df;
+      --weekend-ink: #74592c;
+      --today: #e9f2e9;
+      font: 16px/1.45 "Segoe UI", "Roboto", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; color: var(--ink); background: var(--paper); }
+    body.modal-open { overflow: hidden; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .46; }
+    :focus-visible { outline: 3px solid #56866b; outline-offset: 3px; }
+    .wrap { max-width: 1540px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 40px); }
+
+    .masthead { background: linear-gradient(110deg, #f8faf2, #ebf1e7); border-bottom: 1px solid #dfe7dd; }
+    .masthead .wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(245px, 325px) auto;
+      align-items: center;
+      gap: 20px;
+      padding-block: clamp(22px, 3vw, 42px);
+    }
+    .brand p { color: var(--muted); font-size: .88rem; font-weight: 600; }
+    .brand h1 { margin-top: 6px; font-size: clamp(28px, 3.65vw, 52px); font-weight: 650; letter-spacing: -.05em; line-height: 1.07; }
+    .today-summary {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+      padding: 14px 16px;
+      border: 1px solid #d6e2d5;
+      border-radius: 14px;
+      background: #fcfdf7;
+    }
+    .today-summary-dot { flex: 0 0 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: #477a58; }
+    .today-summary p { color: var(--muted); font-size: .8rem; }
+    .today-summary strong { display: block; margin-top: 2px; font-size: .95rem; line-height: 1.35; overflow-wrap: anywhere; }
+    main.wrap { padding-block: clamp(18px, 3vw, 36px) 36px; }
+
+    .panel {
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 2px 6px #223a2710, 0 14px 30px #223a2709;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      padding: 19px 22px;
+    }
+    .panel-head h2 { font-size: clamp(1.32rem, 2.1vw, 1.75rem); font-weight: 650; letter-spacing: -.035em; line-height: 1.2; }
+
+    .button, .control {
+      min-height: 44px;
+      padding: 9px 13px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--ink);
+      background: var(--surface);
+      font-size: .88rem;
+      font-weight: 600;
+    }
+    .button { transition: background-color .15s, border-color .15s; }
+    .button:hover:not(:disabled) { background: #eaf1e7; border-color: #9cb1a3; }
+    .button.primary { border-color: var(--accent); background: var(--accent); color: white; }
+    .button.primary:hover { border-color: var(--accent-deep); background: var(--accent-deep); }
+    .button.danger { color: #983d3e; }
+    .button.danger:hover { background: #fff0ef; border-color: #d7aaa3; }
+    .button-icon { font-size: 1rem; line-height: 1; }
+
+    .month-tools, .month-step { display: flex; align-items: center; gap: 8px; }
+    .month-tools { flex-wrap: wrap; }
+    .month-step { gap: 0; }
+    .month-step .button { border-radius: 0; }
+    .month-step .button:first-child { border-radius: 9px 0 0 9px; }
+    .month-step .button:last-child { border-radius: 0 9px 9px 0; }
+    .month-step .button + .button { margin-left: -1px; }
+    .month-step .button:focus-visible { position: relative; z-index: 1; }
+    .button.step { width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
+    .period-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+    .chevron-down { width: 7px; height: 7px; margin-top: -3px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+    .current-button { white-space: nowrap; }
+    .scroll-hint { display: none; padding: 0 16px 10px; color: var(--muted); font-size: .79rem; }
+
+    .table-scroll {
+      max-height: min(52vh, 550px);
+      overflow: auto;
+      border-block: 1px solid var(--line);
+      scrollbar-color: #a4b7a9 #eff2eb;
+      scroll-padding-left: calc(var(--name-width) + 10px);
+    }
+    .table-scroll:focus-visible { outline-offset: -3px; }
+    .schedule-panel { --name-width: clamp(175px, 15vw, 220px); --day-width: clamp(34px, 2.55vw, 47px); }
+    .schedule { table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 0; }
+    .schedule .name-col { width: var(--name-width); }
+    .schedule .day-col { width: var(--day-width); }
+    .schedule th, .schedule td { padding: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .schedule tr > :last-child { border-right: 0; }
+    .schedule tbody tr:last-child > * { border-bottom: 0; }
+    .schedule thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      height: 60px;
+      text-align: center;
+      background: #f1f5ee;
+    }
+    .schedule .pin {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      padding: 0 13px;
+      text-align: left;
+      background: var(--surface);
+      box-shadow: 3px 0 5px #21372b0b;
+    }
+    .schedule thead .pin { z-index: 3; background: #edf2eb; font-size: .82rem; font-weight: 650; }
+    .schedule .weekend { background: var(--weekend); }
+    .schedule .weekend .weekday { color: var(--weekend-ink); }
+    .schedule .today { background: var(--today); }
+    .schedule .weekend.today { background: #f3ead5; }
+    .schedule thead .today { box-shadow: inset 0 3px var(--accent); }
+    .schedule .day-number { display: grid; place-items: center; width: 26px; height: 26px; margin: auto; font-size: .89rem; font-variant-numeric: tabular-nums; }
+    .schedule .today .day-number { border-radius: 8px; color: #fff; background: var(--accent); }
+    .schedule .weekday { display: block; margin-top: 1px; color: var(--muted); font-size: .71rem; font-weight: 500; }
+    .cell-button, .name-button { width: 100%; min-height: 54px; padding: 0; border: 0; background: transparent; color: var(--ink); }
+    .cell-button { display: grid; place-items: center; }
+    .cell-button:hover { background: #406d4b14; }
+    .cell-button:focus-visible { outline-offset: -3px; }
+    .cell-button.sync-conflict { position: relative; box-shadow: inset 0 0 0 1px #bc7b32; }
+    .cell-button.sync-conflict::after {
+      content: '';
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ad6323;
+    }
+    .cell-empty { width: 3px; height: 3px; border-radius: 50%; background: #a9b5aa; }
+    .cell-button:hover .cell-empty, .cell-button:focus-visible .cell-empty { width: 6px; height: 6px; background: var(--accent); }
+    .cell-mark {
+      display: inline-grid;
+      flex: 0 0 auto;
+      place-items: center;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 4px;
+      border-radius: 7px;
+      color: var(--ink);
+      background: #edf0eb;
+      font-size: .79rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .mark-duty { color: #194f3b; background: #d9eadd; }
+    .mark-off { color: #68471a; background: #efe1bb; }
+    .mark-vacation { color: #594474; background: #eee3f4; }
+    .mark-study { color: #295474; background: #dfeaf2; }
+    .mark-unpaid { color: #634e46; background: #f2e8e1; }
+    .name-button { display: flex; align-items: center; gap: 9px; text-align: left; font-size: .86rem; font-weight: 650; }
+    .name-button:hover .employee-name { color: var(--accent); text-decoration: underline; }
+    .employee-initials, .contact-avatar {
+      display: grid;
+      place-items: center;
+      flex: 0 0 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: #e9efe5;
+      color: #315746;
+      font-size: .71rem;
+      font-weight: 700;
+    }
+    .employee-name { min-width: 0; overflow-wrap: anywhere; }
+    .schedule td.empty { padding: 17px 13px; color: var(--muted); text-align: left; }
+
+    .schedule-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 20px; padding: 13px 22px; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; color: var(--muted); font-size: .76rem; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .legend .cell-mark { min-width: 20px; height: 20px; padding-inline: 3px; border-radius: 5px; font-size: .69rem; }
+    .swatch { width: 13px; height: 13px; border: 1px solid #d1bd8c; border-radius: 4px; background: var(--weekend); }
+    .shift-time { align-self: center; color: var(--muted); font-size: .77rem; }
+    .calendar-source { margin: -6px 0 16px; color: var(--muted); font-size: .8rem; }
+
+    .contacts-panel .panel-head { border-bottom: 1px solid var(--line); }
+    .contacts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; margin: 0; padding: 16px; list-style: none; }
+    .contact-card { display: flex; flex-direction: column; min-width: 0; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--subtle); }
+    .contact-card-header { display: flex; align-items: center; gap: 10px; }
+    .contact-avatar { flex-basis: 37px; height: 37px; border-radius: 11px; }
+    .contact-name { overflow-wrap: anywhere; font-size: .96rem; font-weight: 650; }
+    .contact-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px 10px; font-size: .83rem; }
+    .contact-details dt, .contact-empty { color: var(--muted); }
+    .contact-details dd { overflow-wrap: anywhere; }
+    .contact-empty { font-size: .83rem; }
+    .contact-card-actions { margin-top: auto; }
+    .contact-card-actions .button { min-height: 40px; }
+    .notice { margin-bottom: 14px; padding: 11px 14px; border: 1px solid #dfcb94; border-radius: 9px; color: #68471a; background: #fff4d7; font-size: .86rem; }
+
+    .overlay { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow: auto; padding: 12px; background: #11251ccd; }
+    .dialog {
+      width: 100%;
+      max-width: 540px;
+      max-height: 100%;
+      overflow: auto;
+      padding: 21px;
+      border: 1px solid var(--border);
+      border-radius: 17px;
+      color: var(--ink);
+      background: var(--surface);
+      box-shadow: 0 18px 50px #12281d43;
+    }
+    .dialog h2 { font-size: 1.31rem; font-weight: 650; letter-spacing: -.025em; }
+    .dialog p { margin-top: 6px; color: var(--muted); }
+    .dialog-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .dialog .close { width: 44px; padding: 0; font-size: 1.33rem; }
+    .dialog.confirmation, .dialog.period-picker { width: calc(100% - 24px); max-width: 430px; max-height: calc(100% - 24px); }
+    .dialog::backdrop { background: #11251c9e; }
+    .shift-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+    .shift-option { display: flex; align-items: center; gap: 8px; min-height: 48px; text-align: left; font-size: .85rem; }
+    .shift-option.active { border-color: #71967f; background: #e9f2e7; color: var(--accent-deep); }
+    .shift-option-label { overflow-wrap: anywhere; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 13px; }
+    .form-grid label { display: block; font-size: .84rem; font-weight: 600; }
+    .form-grid .wide { grid-column: 1 / -1; }
+    .form-grid .control { display: block; width: 100%; margin-top: 5px; font-weight: 400; }
+    .dialog-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+    .dialog-actions .save { margin-left: auto; }
+    .report-export { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .report-export h3 { font-size: 1rem; }
+    .report-export .dialog-actions { margin-top: 10px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 1170px) {
+      .scroll-hint { display: block; }
+    }
+
+    @media (max-width: 760px) {
+      .masthead .wrap { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 13px; padding-block: 18px; }
+      .brand p { font-size: .75rem; }
+      .brand h1 { font-size: clamp(24px, 6vw, 35px); letter-spacing: -.042em; }
+      .today-summary { grid-area: 2 / 1 / 3 / -1; padding: 10px 12px; }
+      .today-summary p { font-size: .75rem; }
+      .today-summary strong { font-size: .88rem; }
+      .masthead .button { min-width: 66px; padding-inline: 10px; }
+      .panel { border-radius: 14px; }
+      .panel-head { padding: 13px 12px; }
+      .month-tools { justify-content: space-between; width: 100%; }
+      .period-button { padding-inline: 9px; }
+      .current-button { padding-inline: 9px; }
+      .schedule-panel { --name-width: 119px; --day-width: 44px; }
+      .schedule .pin { padding-inline: 8px; }
+      .schedule .employee-initials { display: none; }
+      .schedule thead th { height: 54px; }
+      .name-button { font-size: .8rem; }
+      .cell-button, .name-button { min-height: 48px; }
+      .schedule-foot { padding: 11px 12px; }
+      .contacts-grid { padding: 12px; }
+      .contact-card-actions .button { min-height: 44px; }
+      .overlay { place-items: end center; }
+      .dialog.confirmation, .dialog.period-picker { margin: auto auto 12px; }
+    }
+
+    @media (max-width: 460px) {
+      .month-step { flex: 1; }
+      .period-button { flex: 1; }
+      .add-long { display: none; }
+      .shift-options { grid-template-columns: 1fr; }
+      .dialog { padding: 16px; }
+      input.control, select.control { font-size: 1rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead" id="masthead">
+    <div class="wrap">
+      <div class="brand">
+        <p>Участок ДЦ Сонково — Пола</p>
+        <h1>График дежурств</h1>
+      </div>
+      <div class="today-summary" aria-live="polite">
+        <span class="today-summary-dot" aria-hidden="true"></span>
+        <div><p>Дежурные · <span id="today-date"></span></p><strong id="today-duty"></strong></div>
+      </div>
+      <button class="button" type="button" id="data-button">Данные</button>
+    </div>
+  </header>
+
+  <main class="wrap" id="main">
+    <p class="notice" id="storage-notice" role="status" hidden></p>
+    <section class="panel schedule-panel" aria-labelledby="schedule-title">
+      <div class="panel-head">
+        <h2 id="schedule-title" aria-live="polite">График</h2>
+        <div class="month-tools" role="group" aria-label="Календарь">
+          <div class="month-step">
+            <button type="button" class="button step" id="previous" aria-label="Предыдущий месяц">‹</button>
+            <button type="button" class="button period-button" id="period-button" aria-label="Выбрать месяц и год" aria-haspopup="dialog">Месяц <span class="chevron-down" aria-hidden="true"></span></button>
+            <button type="button" class="button step" id="next" aria-label="Следующий месяц">›</button>
+          </div>
+          <button type="button" class="button current-button" id="current" title="Перейти к сегодняшнему дню">Сегодня</button>
+        </div>
+      </div>
+      <p class="scroll-hint">Листайте дни по горизонтали</p>
+      <div class="table-scroll" id="schedule-scroll" tabindex="0" role="region" aria-labelledby="schedule-title">
+        <table class="schedule" id="schedule" aria-labelledby="schedule-title"></table>
+      </div>
+      <div class="schedule-foot">
+        <div class="legend" aria-label="Условные обозначения">
+          <span><i class="swatch" aria-hidden="true"></i>Выходной по календарю</span>
+          <span><b class="cell-mark mark-duty">Х</b> Дежурство</span>
+          <span><b class="cell-mark mark-off">В</b> Выходной</span>
+          <span><b class="cell-mark mark-vacation">О</b> Очередной отпуск</span>
+          <span><b class="cell-mark mark-study">У</b> Учебный отпуск</span>
+          <span><b class="cell-mark mark-unpaid">б/с</b> Отпуск без содержания</span>
+        </div>
+        <p class="shift-time">Дежурство с 08:00 до 08:00 следующих суток</p>
+      </div>
+    </section>
+    <p class="calendar-source" id="calendar-source" hidden>Для этого года отмечены субботы и воскресенья.</p>
+
+    <section class="panel contacts-panel" aria-labelledby="contacts-title">
+      <div class="panel-head">
+        <h2 id="contacts-title">Сотрудники</h2>
+        <button class="button primary" type="button" id="add-employee" aria-label="Добавить сотрудника"><span class="button-icon" aria-hidden="true">+</span> Добавить<span class="add-long"> сотрудника</span></button>
+      </div>
+      <ul class="contacts-grid" id="contacts"></ul>
+    </section>
+  </main>
+
+  <dialog class="dialog period-picker" id="period-picker" aria-labelledby="period-title">
+    <h2 id="period-title">Выбрать месяц и год</h2>
+    <form id="period-form">
+      <div class="form-grid">
+        <div><label for="month">Месяц</label><select class="control month" id="month" autofocus></select></div>
+        <div><label for="year">Год</label><input class="control year" id="year" type="number" min="1900" max="9999" step="1" inputmode="numeric" required></div>
+      </div>
+      <div class="dialog-actions">
+        <button class="button" type="button" id="period-cancel">Отмена</button>
+        <button class="button primary save" type="submit">Показать</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="overlay" id="overlay" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1">
+      <div class="dialog-title"><h2 id="dialog-title"></h2><button class="button close" type="button" id="close" aria-label="Закрыть">×</button></div>
+      <div id="shift-editor" hidden>
+        <p id="shift-caption"></p>
+        <div class="shift-options" id="shift-options"></div>
+      </div>
+      <form id="employee-editor" hidden>
+        <div class="form-grid">
+          <label class="wide">ФИО <input class="control" name="name" maxlength="120" required></label>
+          <label>Населённый пункт <input class="control" name="locality" maxlength="120"></label>
+          <label>Улица <input class="control" name="street" maxlength="120"></label>
+          <label class="wide">Дом, квартира <input class="control" name="address" maxlength="120"></label>
+          <label>Мобильный телефон <input class="control" type="tel" name="mobile" maxlength="60"></label>
+          <label>Ж. д. / городской телефон <input class="control" type="tel" name="phone" maxlength="60"></label>
+        </div>
+        <div class="dialog-actions">
+          <button class="button danger" type="button" id="remove-employee">Удалить сотрудника</button>
+          <button class="button primary save" type="submit">Сохранить</button>
+        </div>
+      </form>
+      <div id="data-editor" hidden>
+        <p>График и контакты сохраняются локально. Чтобы перенести данные на другое устройство, скачайте копию и загрузите её там.</p>
+        <div class="dialog-actions">
+          <button class="button primary" type="button" id="export">Скачать копию</button>
+          <button class="button" type="button" id="import">Загрузить копию</button>
+          <input id="import-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <section class="report-export" id="report-export" aria-labelledby="report-title" hidden>
+          <h3 id="report-title">Экспорт графика</h3>
+          <p id="report-period"></p>
+          <div class="dialog-actions">
+            <button type="button" class="button" id="report-xlsx">Скачать Excel</button>
+            <button type="button" class="button" id="report-pdf">Скачать PDF</button>
+          </div>
+        </section>
+        <p role="alert" id="data-error" hidden></p>
+        <p role="status" id="data-status" hidden></p>
+      </div>
+    </section>
+  </div>
+  <dialog class="dialog confirmation" id="confirmation" aria-labelledby="confirmation-title" aria-describedby="confirmation-text">
+    <h2 id="confirmation-title"></h2>
+    <p id="confirmation-text"></p>
+    <div class="dialog-actions">
+      <button class="button" type="button" id="confirmation-cancel" autofocus>Отмена</button>
+      <button class="button primary save" type="button" id="confirmation-accept"></button>
+    </div>
+  </dialog>
+  <div class="sr-only" role="status" id="announcement"></div>
+
+  <script src="./duty-replica.js"></script>
+  <script>
+    'use strict';
+
+    const storageKey = 'dc-duty-schedule-v1';
+    const frameChannel = 'dc-duty-frame-v1';
+    const frameOrigin = location.protocol === 'file:' ? '*' : location.origin;
+    let syncEnabled = false;
+    let mobileSync = false;
+    let replica = null;
+    let replicaInStorage = null;
+    let pendingReplica = null;
+    let conflictKeys = new Set();
+    const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    const monthDates = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    const weekdays = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    const statuses = new Map([
+      ['Х', 'Дежурство'], ['В', 'Выходной'], ['О', 'Очередной отпуск'],
+      ['У', 'Учебный отпуск'], ['б/с', 'Отпуск без содержания'], ['', 'Без отметки']
+    ]);
+    const markStyles = {
+      'Х': 'mark-duty', 'В': 'mark-off', 'О': 'mark-vacation', 'У': 'mark-study', 'б/с': 'mark-unpaid'
+    };
+    const employeeFields = ['name', 'locality', 'street', 'address', 'mobile', 'phone'];
+    const contactLabels = { locality: 'Населённый пункт', street: 'Улица', address: 'Дом, квартира', mobile: 'Мобильный телефон', phone: 'Ж. д. / городской телефон' };
+    const extraDaysOff = {
+      2026: new Set(['01-01', '01-02', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08', '01-09', '02-23', '03-08', '03-09', '05-01', '05-09', '05-11', '06-12', '11-04', '12-31']),
+      2027: new Set(['01-01', '01-04', '01-05', '01-06', '01-07', '01-08', '02-22', '02-23', '03-08', '05-03', '05-10', '06-14', '11-04', '11-05', '12-31'])
+    };
+
+    const byId = id => document.getElementById(id);
+    const monthInput = byId('month');
+    const yearInput = byId('year');
+    const periodPicker = byId('period-picker');
+    const overlay = byId('overlay');
+    const confirmation = byId('confirmation');
+    const employeeForm = byId('employee-editor');
+    let editingEmployee = null;
+    let activeEditor = '';
+    let focusOnClose = null;
+    let storageUnavailable = false;
+    let storageDamaged = false;
+    let lastSavedValue = null;
+    let state = loadState();
+    let today = new Date();
+    let year = today.getFullYear();
+    let month = today.getMonth();
+    let followDeviceMonth = true;
+
+    function pad(value) {
+      return String(value).padStart(2, '0');
+    }
+
+    function daysInMonth(y, m) {
+      return new Date(y, m + 1, 0).getDate();
+    }
+
+    function dateKey(y, m, d) {
+      return y + '-' + pad(m + 1) + '-' + pad(d);
+    }
+
+    function isDayOff(y, m, d, weekday) {
+      const monthDay = pad(m + 1) + '-' + pad(d);
+      if (y === 2027 && monthDay === '02-20') return false;
+      const extra = extraDaysOff[y];
+      return weekday === 0 || weekday === 6 || (extra && extra.has(monthDay));
+    }
+
+    function blankEmployee(id, name) {
+      return { id: id, name: name, locality: '', street: '', address: '', mobile: '', phone: '' };
+    }
+
+    function initialState() {
+      const employees = [blankEmployee('sample-1', 'Сотрудник 1'), blankEmployee('sample-2', 'Сотрудник 2')];
+      const shifts = Object.create(null);
+      const december = [
+        { 'Х': [3, 4, 7, 8, 11, 12, 15, 16, 19, 20, 23, 24, 27, 28, 31], 'В': [14, 18, 21, 30] },
+        { 'Х': [1, 2, 5, 6, 9, 10, 13, 14, 17, 18, 21, 22, 25, 26, 29, 30], 'В': [7, 11, 23, 28] }
+      ];
+      employees.forEach((employee, index) => {
+        const row = {};
+        Object.keys(december[index]).forEach(code => {
+          december[index][code].forEach(day => { row[dateKey(2026, 11, day)] = code; });
+        });
+        shifts[employee.id] = row;
+      });
+      return { version: 1, employees: employees, shifts: shifts };
+    }
+
+    function validateData(value) {
+      if (!value || value.version !== 1 || !Array.isArray(value.employees) || !value.shifts ||
+          typeof value.shifts !== 'object' || Array.isArray(value.shifts)) throw new Error('Invalid data');
+      const ids = new Set();
+      const employees = value.employees.map(employee => {
+        if (!employee || typeof employee.id !== 'string' || !/^[a-z0-9-]{1,60}$/.test(employee.id) ||
+            ids.has(employee.id)) throw new Error('Invalid employee');
+        ids.add(employee.id);
+        const clean = { id: employee.id };
+        employeeFields.forEach(field => {
+          const limit = field === 'mobile' || field === 'phone' ? 60 : 120;
+          if (typeof employee[field] !== 'string' || employee[field].length > limit) throw new Error('Invalid employee field');
+          clean[field] = employee[field].trim();
+        });
+        if (!clean.name) throw new Error('Missing employee name');
+        return clean;
+      });
+
+      const shifts = Object.create(null);
+      Object.keys(value.shifts).forEach(id => {
+        const row = value.shifts[id];
+        if (!ids.has(id) || !row || typeof row !== 'object' || Array.isArray(row)) throw new Error('Invalid shift row');
+        const clean = {};
+        Object.keys(row).forEach(key => {
+          const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+          if (!parts || +parts[1] < 1900 || +parts[2] < 1 || +parts[2] > 12 || +parts[3] < 1 ||
+              +parts[3] > daysInMonth(+parts[1], +parts[2] - 1) || !row[key] || !statuses.has(row[key])) throw new Error('Invalid shift');
+          clean[key] = row[key];
+        });
+        shifts[id] = clean;
+      });
+      return { version: 1, employees: employees, shifts: shifts };
+    }
+
+    function loadState() {
+      try {
+        lastSavedValue = localStorage.getItem(storageKey);
+      } catch (error) {
+        storageUnavailable = true;
+      }
+      if (lastSavedValue !== null) {
+        try {
+          const stored = JSON.parse(lastSavedValue);
+          replicaInStorage = stored.sync;
+          return validateData(stored);
+        } catch (error) {
+          storageDamaged = true;
+          return { version: 1, employees: [], shifts: Object.create(null) };
+        }
+      }
+      return initialState();
+    }
+
+    function showStorageStatus() {
+      const notice = byId('storage-notice');
+      notice.hidden = !storageUnavailable && !storageDamaged;
+      notice.textContent = storageDamaged ? 'Не удалось прочитать сохранённый график. Загрузите резервную копию через «Данные».' :
+        'Изменения не сохраняются автоматически. Чтобы сохранить работу, скачайте копию через «Данные».';
+    }
+
+    function refreshState() {
+      if (storageUnavailable) return false;
+      try {
+        const stored = localStorage.getItem(storageKey);
+        if (stored === lastSavedValue) return false;
+        const document = stored === null ? initialState() : JSON.parse(stored);
+        const nextState = validateData(document);
+        if (replica) {
+          replica = document.sync ? DutyReplica.merge(replica, document.sync) : DutyReplica.edit(replica, nextState);
+          state = DutyReplica.view(replica).state;
+          sendReplica();
+        } else {
+          state = nextState;
+          replicaInStorage = document.sync;
+        }
+        lastSavedValue = stored;
+        storageDamaged = false;
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function saveState() {
+      if (syncEnabled) {
+        try {
+          replica = replica ? DutyReplica.edit(replica, state) : DutyReplica.create(state);
+        } catch {
+          sendFrame('sync-error', 'Не удалось записать изменение в журнал синхронизации.');
+          return;
+        }
+      }
+      persistState();
+    }
+
+    function persistState() {
+      try {
+        const serialized = JSON.stringify(replica ? { ...state, sync: replica } : state);
+        localStorage.setItem(storageKey, serialized);
+        lastSavedValue = serialized;
+        storageUnavailable = false;
+        storageDamaged = false;
+        if (replica) sendReplica();
+      } catch (error) {
+        storageUnavailable = true;
+      }
+      showStorageStatus();
+    }
+
+    function sendFrame(type, value) {
+      if (window.parent !== window) window.parent.postMessage({ channel: frameChannel, type: type, value: value }, frameOrigin);
+    }
+
+    function sendReplica() {
+      const { conflicts } = DutyReplica.view(replica);
+      conflictKeys = new Set(conflicts.map(conflict => conflict.key));
+      const presentation = conflicts.map(conflict => {
+        const name = state.employees.find(employee => employee.id === conflict.employeeId)?.name || 'Сотрудник';
+        const label = conflict.type === 'shift'
+          ? name + ' · ' + conflict.date.split('-').reverse().join('.')
+          : name + ' · ' + (contactLabels[conflict.field] || (conflict.field === 'name' ? 'ФИО' : 'Карточка сотрудника'));
+        const options = conflict.values.map((value, index) => {
+          const authors = conflict.authors?.[index] || [];
+          const label = conflict.type === 'shift' ? statuses.get(value || '') :
+            (value === null ? 'Удалить' : String(value) || 'Очистить поле');
+          const source = authors.includes(replica.actor)
+            ? (authors.length > 1 ? 'На обоих устройствах' : mobileSync ? 'На этом устройстве' : 'На этом ПК')
+            : (authors.length ? 'На другом устройстве' : '');
+          return { value: value, label: label, source: source };
+        });
+        return { key: conflict.key, label: label, options: options };
+      });
+      sendFrame('document', { document: replica, conflicts: presentation });
+    }
+
+    function initializeReplica() {
+      if (syncEnabled) return;
+      syncEnabled = true;
+      if (storageDamaged) return;
+      try {
+        replica = replicaInStorage ? DutyReplica.restore(replicaInStorage) : DutyReplica.create(initialState());
+        replica = DutyReplica.edit(replica, state);
+        persistState();
+        if (conflictKeys.size) renderSchedule(false);
+      } catch {
+        syncEnabled = false;
+        sendFrame('sync-error', 'Сохранённый журнал синхронизации не удалось прочитать.');
+      }
+    }
+
+    function applyReplica(next) {
+      if (next === replica) return;
+      const focused = document.activeElement;
+      const id = focused?.dataset.employee;
+      const date = focused?.dataset.date;
+      const inSchedule = focused && byId('schedule').contains(focused);
+      replica = next;
+      state = DutyReplica.view(replica).state;
+      persistState();
+      renderSchedule(false);
+      renderContacts();
+      if (id) {
+        const target = byId(inSchedule ? 'schedule' : 'contacts').querySelector(
+          '[data-employee="' + id + '"]' + (date ? '[data-date="' + date + '"]' : '')
+        );
+        target?.focus({ preventScroll: true });
+      }
+    }
+
+    function mergeReplica(document) {
+      if (!replica) return;
+      if (activeEditor === 'shift-editor' || activeEditor === 'employee-editor' || confirmation.open) {
+        pendingReplica = DutyReplica.merge(pendingReplica || replica, document);
+      } else {
+        applyReplica(DutyReplica.merge(replica, document));
+      }
+    }
+
+    function flushPendingReplica() {
+      if (!pendingReplica) return;
+      const pending = pendingReplica;
+      pendingReplica = null;
+      applyReplica(DutyReplica.merge(replica, pending));
+    }
+
+    function node(tag, className, label) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (label !== undefined) element.textContent = label;
+      return element;
+    }
+
+    function button(className, label) {
+      const element = node('button', className, label);
+      element.type = 'button';
+      return element;
+    }
+
+    function shiftMark(code) {
+      const mark = node('span', code ? 'cell-mark ' + markStyles[code] : 'cell-empty', code);
+      mark.setAttribute('aria-hidden', 'true');
+      return mark;
+    }
+
+    function employeeInitials(name) {
+      return name.split(/\s+/).slice(0, 2).map(part => [...part][0]).join('').toLocaleUpperCase('ru');
+    }
+
+    function renderToday(todayKey) {
+      const assigned = state.employees.filter(employee => state.shifts[employee.id]?.[todayKey] === 'Х');
+      const date = 'Сегодня, ' + today.getDate() + ' ' + monthDates[today.getMonth()];
+      const names = assigned.map(employee => employee.name).join(' · ') || 'Дежурный не назначен';
+      const dateLabel = byId('today-date');
+      const dutyLabel = byId('today-duty');
+      if (dateLabel.textContent !== date) dateLabel.textContent = date;
+      if (dutyLabel.textContent !== names) dutyLabel.textContent = names;
+    }
+
+    function renderSchedule(resetScroll) {
+      const dayCount = daysInMonth(year, month);
+      const table = byId('schedule');
+      const period = months[month] + ' ' + year;
+      const todayKey = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+      byId('schedule-title').textContent = period;
+      renderToday(todayKey);
+      byId('previous').disabled = year === 1900 && month === 0;
+      byId('next').disabled = year === 9999 && month === 11;
+      byId('calendar-source').hidden = Boolean(extraDaysOff[year]);
+
+      const columns = node('colgroup');
+      columns.appendChild(node('col', 'name-col'));
+      const daysCol = node('col', 'day-col');
+      daysCol.span = dayCount;
+      columns.appendChild(daysCol);
+      const head = node('thead');
+      const headerRow = node('tr');
+      const nameHeading = node('th', 'pin', 'Сотрудники');
+      nameHeading.scope = 'col';
+      headerRow.appendChild(nameHeading);
+      const days = [];
+      for (let day = 1; day <= dayCount; day++) {
+        const weekday = new Date(year, month, day).getDay();
+        const dayOff = isDayOff(year, month, day, weekday);
+        const key = dateKey(year, month, day);
+        const label = day + ' ' + monthDates[month] + ' ' + year;
+        const isToday = key === todayKey;
+        days.push({ key: key, label: label, off: dayOff, today: isToday });
+        const heading = node('th', dayOff ? 'weekend' : '');
+        heading.scope = 'col';
+        heading.dataset.date = key;
+        heading.setAttribute('aria-label', label + (dayOff ? ', выходной по календарю' : ''));
+        if (isToday) {
+          heading.classList.add('today');
+          heading.setAttribute('aria-current', 'date');
+        }
+        heading.appendChild(node('span', 'day-number', pad(day)));
+        heading.appendChild(node('span', 'weekday', weekdays[weekday]));
+        headerRow.appendChild(heading);
+      }
+      head.appendChild(headerRow);
+
+      const body = node('tbody');
+      state.employees.forEach(employee => {
+        const row = node('tr');
+        const name = node('th', 'pin');
+        name.scope = 'row';
+        const nameButton = button('name-button');
+        const initials = node('span', 'employee-initials', employeeInitials(employee.name));
+        initials.setAttribute('aria-hidden', 'true');
+        nameButton.append(initials, node('span', 'employee-name', employee.name));
+        nameButton.title = 'Редактировать данные: ' + employee.name;
+        nameButton.dataset.employee = employee.id;
+        nameButton.addEventListener('click', () => openEmployee(employee.id));
+        name.appendChild(nameButton);
+        row.appendChild(name);
+        const shifts = state.shifts[employee.id] || {};
+        days.forEach(day => {
+          const cell = node('td', day.off ? 'weekend' : '');
+          if (day.today) cell.classList.add('today');
+          const code = shifts[day.key] || '';
+          const mark = button('cell-button' + (code === 'Х' ? ' duty' : ''));
+          if (conflictKeys.has('shift/' + employee.id + '/' + day.key)) {
+            mark.classList.add('sync-conflict');
+            mark.setAttribute('aria-description', 'Есть конфликт синхронизации');
+            mark.title = 'Есть конфликт синхронизации';
+          }
+          mark.appendChild(shiftMark(code));
+          mark.dataset.employee = employee.id;
+          mark.dataset.date = day.key;
+          mark.setAttribute('aria-label', employee.name + ', ' + day.label + ': ' + statuses.get(code));
+          mark.addEventListener('click', () => openShift(employee.id, day));
+          cell.appendChild(mark);
+          row.appendChild(cell);
+        });
+        body.appendChild(row);
+      });
+      if (!state.employees.length) appendEmptyRow(body, dayCount + 1, 'Добавьте сотрудника, чтобы заполнять график.');
+      table.textContent = '';
+      table.append(columns, head, body);
+      if (resetScroll) byId('schedule-scroll').scrollLeft = 0;
+    }
+
+    function appendEmptyRow(body, count, label) {
+      const row = node('tr');
+      const cell = node('td', 'empty', label);
+      cell.colSpan = count;
+      row.appendChild(cell);
+      body.appendChild(row);
+    }
+
+    function renderContacts() {
+      const contacts = byId('contacts');
+      contacts.textContent = '';
+      state.employees.forEach(employee => {
+        const card = node('li', 'contact-card');
+        const header = node('div', 'contact-card-header');
+        const avatar = node('span', 'contact-avatar', employeeInitials(employee.name));
+        avatar.setAttribute('aria-hidden', 'true');
+        header.append(avatar, node('h3', 'contact-name', employee.name));
+
+        const details = node('dl', 'contact-details');
+        for (const [field, label] of Object.entries(contactLabels)) {
+          if (employee[field]) details.append(node('dt', '', label), node('dd', '', employee[field]));
+        }
+
+        const actions = node('div', 'contact-card-actions');
+        const edit = button('button', 'Изменить');
+        edit.dataset.employee = employee.id;
+        edit.setAttribute('aria-label', 'Изменить данные: ' + employee.name);
+        edit.addEventListener('click', () => openEmployee(employee.id));
+        actions.appendChild(edit);
+        card.append(header, details.childElementCount ? details : node('p', 'contact-empty', 'Контакты не указаны'), actions);
+        contacts.appendChild(card);
+      });
+      if (!state.employees.length) contacts.appendChild(node('li', 'contact-empty', 'Сотрудников пока нет.'));
+    }
+
+    function chooseMonth(y, m, follow) {
+      year = y;
+      month = m;
+      followDeviceMonth = follow || (y === today.getFullYear() && m === today.getMonth());
+      renderSchedule(true);
+    }
+
+    function stepMonth(amount) {
+      const next = new Date(year, month + amount, 1);
+      chooseMonth(next.getFullYear(), next.getMonth());
+    }
+
+    function revealToday(animate) {
+      const scroller = byId('schedule-scroll');
+      const day = scroller.querySelector('thead .today');
+      if (!day) return;
+      const pin = scroller.querySelector('thead .pin');
+      const visibleLeft = pin.getBoundingClientRect().right;
+      const visibleRight = scroller.getBoundingClientRect().left + scroller.clientLeft + scroller.clientWidth;
+      const dayBounds = day.getBoundingClientRect();
+      if (visibleRight <= visibleLeft || (dayBounds.left >= visibleLeft - 1 && dayBounds.right <= visibleRight + 1)) return;
+      const center = (visibleLeft + visibleRight) / 2;
+      const dayCenter = (dayBounds.left + dayBounds.right) / 2;
+      const behavior = animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant';
+      scroller.scrollTo({ left: scroller.scrollLeft + dayCenter - center, behavior: behavior });
+    }
+
+    function updateClock() {
+      const now = new Date();
+      if (today.toDateString() === now.toDateString()) return;
+      today = now;
+      if (followDeviceMonth && (year !== now.getFullYear() || month !== now.getMonth())) {
+        chooseMonth(now.getFullYear(), now.getMonth(), true);
+      } else {
+        renderSchedule(false);
+      }
+    }
+
+    function openEditor(editor, title) {
+      focusOnClose = document.activeElement;
+      activeEditor = editor;
+      byId('dialog-title').textContent = title;
+      ['shift-editor', 'employee-editor', 'data-editor'].forEach(id => { byId(id).hidden = id !== editor; });
+      overlay.hidden = false;
+      overlay.firstElementChild.focus();
+      document.body.classList.add('modal-open');
+      byId('masthead').setAttribute('inert', '');
+      byId('main').setAttribute('inert', '');
+      byId('masthead').setAttribute('aria-hidden', 'true');
+      byId('main').setAttribute('aria-hidden', 'true');
+    }
+
+    function closeEditor(replacement) {
+      overlay.hidden = true;
+      document.body.classList.remove('modal-open');
+      byId('masthead').removeAttribute('inert');
+      byId('main').removeAttribute('inert');
+      byId('masthead').removeAttribute('aria-hidden');
+      byId('main').removeAttribute('aria-hidden');
+      activeEditor = '';
+      const target = replacement || focusOnClose;
+      if (target && document.contains(target)) target.focus();
+      focusOnClose = null;
+      flushPendingReplica();
+    }
+
+    function confirmAction(title, message, action) {
+      if (confirmation.open) return Promise.resolve(false);
+      byId('confirmation-title').textContent = title;
+      byId('confirmation-text').textContent = message;
+      byId('confirmation-accept').textContent = action;
+      confirmation.returnValue = '';
+      confirmation.showModal();
+      return new Promise(resolve => {
+        confirmation.addEventListener('close', () => resolve(confirmation.returnValue === 'accept'), { once: true });
+      });
+    }
+
+    function openShift(id, day) {
+      const employee = state.employees.find(item => item.id === id);
+      if (!employee) return;
+      const selected = (state.shifts[id] || {})[day.key] || '';
+      openEditor('shift-editor', 'Отметка в графике');
+      byId('shift-caption').textContent = employee.name + ' · ' + day.label;
+      const options = byId('shift-options');
+      options.textContent = '';
+      statuses.forEach((label, code) => {
+        const option = button('button shift-option' + (code === selected ? ' active' : ''));
+        option.append(shiftMark(code), node('span', 'shift-option-label', label));
+        option.setAttribute('aria-label', code ? code + ' · ' + label : label);
+        option.setAttribute('aria-pressed', String(code === selected));
+        option.addEventListener('click', () => {
+          refreshState();
+          if (state.employees.some(item => item.id === id)) {
+            const row = state.shifts[id] || (state.shifts[id] = {});
+            if (code) row[day.key] = code;
+            else delete row[day.key];
+            saveState();
+            byId('announcement').textContent = day.label + ': ' + label;
+          }
+          renderSchedule(false);
+          renderContacts();
+          closeEditor(byId('schedule').querySelector('[data-employee="' + id + '"][data-date="' + day.key + '"]') || byId('schedule-scroll'));
+        });
+        options.appendChild(option);
+      });
+      options.querySelector('.active').focus();
+    }
+
+    function openEmployee(id) {
+      const employee = id ? state.employees.find(item => item.id === id) : blankEmployee('', '');
+      if (!employee) return;
+      editingEmployee = id;
+      openEditor('employee-editor', id ? 'Данные сотрудника' : 'Новый сотрудник');
+      employeeFields.forEach(field => { employeeForm.elements[field].value = employee[field]; });
+      employeeForm.elements.name.setCustomValidity('');
+      byId('remove-employee').hidden = !id;
+      employeeForm.elements.name.focus();
+    }
+
+    function submitEmployee(event) {
+      event.preventDefault();
+      const name = employeeForm.elements.name;
+      if (!name.value.trim()) {
+        name.setCustomValidity('Введите ФИО сотрудника.');
+        name.reportValidity();
+        return;
+      }
+      refreshState();
+      const id = editingEmployee || 'e-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      const index = state.employees.findIndex(item => item.id === id);
+      if (editingEmployee && index === -1) {
+        closeEditor(byId('add-employee'));
+        return;
+      }
+      const employee = { id: id };
+      employeeFields.forEach(field => { employee[field] = employeeForm.elements[field].value.trim(); });
+      if (index === -1) state.employees.push(employee);
+      else state.employees[index] = employee;
+      const container = focusOnClose && byId('schedule').contains(focusOnClose) ? byId('schedule') : byId('contacts');
+      saveState();
+      renderSchedule(false);
+      renderContacts();
+      byId('announcement').textContent = 'Данные сотрудника обновлены.';
+      closeEditor(container.querySelector('[data-employee="' + id + '"]') || byId('add-employee'));
+    }
+
+    async function removeEmployee() {
+      refreshState();
+      const id = editingEmployee;
+      const employee = state.employees.find(item => item.id === id);
+      if (!employee || !await confirmAction('Удаление сотрудника', 'Удалить сотрудника «' + employee.name + '» и его отметки за все месяцы?', 'Удалить')) return;
+      refreshState();
+      state.employees = state.employees.filter(item => item.id !== id);
+      delete state.shifts[id];
+      saveState();
+      renderSchedule(false);
+      renderContacts();
+      closeEditor(byId('add-employee'));
+    }
+
+    function resetDataFeedback() {
+      byId('data-error').hidden = true;
+      byId('data-status').hidden = true;
+    }
+
+    function setReportBusy(busy) {
+      ['report-xlsx', 'report-pdf', 'export', 'import'].forEach(id => { byId(id).disabled = busy; });
+    }
+
+    function exportReport(format) {
+      flushPendingReplica();
+      refreshState();
+      resetDataFeedback();
+      const keyPrefix = year + '-' + pad(month + 1) + '-';
+      if (conflictKeys.size && DutyReplica.view(replica).conflicts.some(conflict =>
+        conflict.type === 'employee' || conflict.date?.startsWith(keyPrefix)
+      )) {
+        byId('data-error').textContent = 'Чтобы выгрузить актуальный график за этот месяц, сначала выберите значения спорных записей в окне синхронизации.';
+        byId('data-error').hidden = false;
+        return;
+      }
+      const days = Array.from({ length: daysInMonth(year, month) }, (_, index) => {
+        const day = index + 1;
+        const weekday = new Date(year, month, day).getDay();
+        return { number: day, weekday: weekdays[weekday], off: Boolean(isDayOff(year, month, day, weekday)) };
+      });
+      const employees = state.employees.map(employee => ({
+        name: employee.name,
+        marks: days.map(day => state.shifts[employee.id]?.[keyPrefix + pad(day.number)] || '')
+      }));
+      setReportBusy(true);
+      byId('data-status').textContent = 'Готовим файл…';
+      byId('data-status').hidden = false;
+      sendFrame('report', { format, year, month: month + 1, monthLabel: months[month] + ' ' + year, days, employees });
+    }
+
+    window.addEventListener('message', event => {
+      const { data } = event;
+      if (window.parent === window || event.source !== window.parent || data?.channel !== frameChannel ||
+          (frameOrigin !== '*' && event.origin !== frameOrigin)) return;
+      try {
+        if (data.type === 'ping') sendFrame('ready');
+        else if (data.type === 'initialize') {
+          byId('report-export').hidden = false;
+          mobileSync = data.value.device === 'android';
+          if (data.value.sync) initializeReplica();
+        } else if (data.type === 'merge') mergeReplica(data.value);
+        else if (data.type === 'resolve' && replica) applyReplica(DutyReplica.resolve(replica, data.value.key, data.value.value));
+        else if (data.type === 'report-result') {
+          setReportBusy(false);
+          byId('data-status').hidden = Boolean(data.value.error);
+          byId('data-status').textContent = data.value.saved ? 'Файл подготовлен.' : 'Сохранение отменено.';
+          byId('data-error').hidden = !data.value.error;
+          if (data.value.error) byId('data-error').textContent = 'Не удалось выгрузить график. Попробуйте ещё раз.';
+        }
+      } catch {
+        sendFrame('sync-error', 'Полученный журнал синхронизации не удалось прочитать.');
+      }
+    });
+
+    function getAndroidBridge() {
+      try {
+        const bridge = window.parent.Capacitor;
+        return bridge?.getPlatform() === 'android' ? bridge : null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function scheduleChecksum(snapshot) {
+      if (!window.crypto?.subtle) return null;
+      const canonical = JSON.stringify(snapshot, (_, value) => {
+        if (!value || Array.isArray(value) || typeof value !== 'object') return value;
+        return Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]));
+      });
+      const bytes = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+      return 'sha256:' + Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function exportData() {
+      flushPendingReplica();
+      refreshState();
+      resetDataFeedback();
+      const now = new Date();
+      const filename = 'dc-duty-' + dateKey(now.getFullYear(), now.getMonth(), now.getDate()) + '.json';
+      const android = getAndroidBridge();
+      setReportBusy(true);
+      try {
+        const snapshot = validateData(state);
+        const checksum = await scheduleChecksum(snapshot);
+        const contents = JSON.stringify(checksum ? { ...snapshot, checksum: checksum } : snapshot, null, 2);
+        if (android) {
+          window.parent.dcDutyBackupContents = contents;
+          const result = await android.Plugins.DutyBackup.save({ filename: filename });
+          const status = byId('data-status');
+          status.textContent = result.saved ? 'Резервная копия сохранена.' : 'Сохранение отменено.';
+          status.hidden = false;
+          return;
+        }
+
+        const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
+        const link = node('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch {
+        const error = byId('data-error');
+        error.textContent = 'Не удалось сохранить копию. Попробуйте ещё раз.';
+        error.hidden = false;
+      } finally {
+        if (android) delete window.parent.dcDutyBackupContents;
+        setReportBusy(false);
+      }
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      resetDataFeedback();
+      const error = byId('data-error');
+      const reader = new FileReader();
+      const showError = message => {
+        error.textContent = message || 'Не удалось загрузить копию. Выберите JSON-файл, скачанный из приложения.';
+        error.hidden = false;
+      };
+      reader.onerror = () => showError();
+      reader.onload = async () => {
+        let imported;
+        try {
+          const payload = JSON.parse(reader.result);
+          imported = validateData(payload);
+          if (Object.hasOwn(payload, 'checksum')) {
+            const checksum = await scheduleChecksum(imported);
+            if (!checksum || checksum !== payload.checksum) {
+              showError(checksum ? 'Контрольная сумма копии не совпадает. Выберите исходный файл.' :
+                'Откройте копию в приложении, чтобы проверить контрольную сумму.');
+              return;
+            }
+          }
+        } catch (parseError) {
+          showError();
+          return;
+        }
+        if (!await confirmAction('Восстановление из копии', 'Заменить график и данные сотрудников содержимым выбранной копии?', 'Заменить')) {
+          flushPendingReplica();
+          return;
+        }
+        state = imported;
+        saveState();
+        renderSchedule(false);
+        renderContacts();
+        closeEditor(byId('data-button'));
+        byId('announcement').textContent = 'Резервная копия загружена.';
+      };
+      reader.readAsText(file);
+    }
+
+    months.forEach((name, index) => {
+      const option = node('option', '', name);
+      option.value = index;
+      monthInput.appendChild(option);
+    });
+    byId('period-button').addEventListener('click', () => {
+      monthInput.value = String(month);
+      yearInput.value = year;
+      periodPicker.showModal();
+    });
+    byId('period-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const selected = yearInput.valueAsNumber;
+      if (!Number.isInteger(selected) || selected < 1900 || selected > 9999) return;
+      chooseMonth(selected, Number(monthInput.value));
+      periodPicker.close();
+    });
+    byId('period-cancel').addEventListener('click', () => periodPicker.close());
+    periodPicker.addEventListener('close', () => byId('period-button').focus({ preventScroll: true }));
+    byId('previous').addEventListener('click', () => stepMonth(-1));
+    byId('next').addEventListener('click', () => stepMonth(1));
+    byId('current').addEventListener('click', () => {
+      today = new Date();
+      if (year === today.getFullYear() && month === today.getMonth()) {
+        renderSchedule(false);
+      } else {
+        chooseMonth(today.getFullYear(), today.getMonth(), true);
+      }
+      revealToday(true);
+    });
+    byId('add-employee').addEventListener('click', () => openEmployee(null));
+    employeeForm.addEventListener('submit', submitEmployee);
+    employeeForm.elements.name.addEventListener('input', () => employeeForm.elements.name.setCustomValidity(''));
+    byId('remove-employee').addEventListener('click', removeEmployee);
+    byId('data-button').addEventListener('click', () => {
+      resetDataFeedback();
+      byId('report-period').textContent = months[month] + ' ' + year;
+      openEditor('data-editor', 'Резервная копия');
+      byId('export').focus();
+    });
+    byId('export').addEventListener('click', exportData);
+    byId('report-xlsx').addEventListener('click', () => exportReport('xlsx'));
+    byId('report-pdf').addEventListener('click', () => exportReport('pdf'));
+    byId('import').addEventListener('click', () => byId('import-file').click());
+    byId('import-file').addEventListener('change', importData);
+    byId('close').addEventListener('click', () => closeEditor());
+    byId('confirmation-cancel').addEventListener('click', () => confirmation.close());
+    byId('confirmation-accept').addEventListener('click', () => confirmation.close('accept'));
+    overlay.addEventListener('click', event => { if (event.target === overlay) closeEditor(); });
+    document.addEventListener('keydown', event => {
+      if (!activeEditor || confirmation.open) return;
+      if (event.key === 'Escape') closeEditor();
+      if (event.key !== 'Tab') return;
+      const controls = Array.from(overlay.querySelectorAll('button, input')).filter(control => control.getClientRects().length);
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+    window.addEventListener('storage', event => {
+      if ((event.key === storageKey || event.key === null) && refreshState()) {
+        renderSchedule(false);
+        renderContacts();
+        showStorageStatus();
+      }
+    });
+    window.addEventListener('focus', updateClock);
+    document.addEventListener('visibilitychange', updateClock);
+    setInterval(updateClock, 5000);
+    showStorageStatus();
+    renderSchedule(true);
+    renderContacts();
+    requestAnimationFrame(() => revealToday(false));
+    sendFrame('ready');
+  </script>
+</body>
+</html>

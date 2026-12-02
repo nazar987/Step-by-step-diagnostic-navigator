@@ -5,7 +5,7 @@ if (!output) throw new Error('Set NAVIGATOR_SCREENSHOTS');
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 try {
-  await page.goto('http://127.0.0.1:5173/');
+  await page.goto('http://127.0.0.1:5173/#/navigator');
   await page.screenshot({ path: path.join(output, 'design-desktop.png'), fullPage: true });
   await page.setViewportSize({width:390,height:844});
   await page.screenshot({ path: path.join(output, 'design-mobile.png'), fullPage: false });

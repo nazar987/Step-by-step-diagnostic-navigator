@@ -10,7 +10,7 @@ async function answer(page, label) {
   await page.locator('.options button').filter({ has: page.getByText(label, { exact: true }) }).click();
 }
 async function openLp(page) {
-  await page.goto('/');
+  await page.goto('/#/navigator');
   await answer(page, 'Нет контроля ЛП');
   await expect(page.locator('.question-heading h2')).toHaveText(lpQuestion);
 }
@@ -105,7 +105,7 @@ for (const width of [320, 390]) {
 for (const width of [1440, 390]) {
   test(`Missing-group location ${width}px: unknown lamps stay distinct from off and manual states`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1050 });
-    await page.goto('/');
+    await page.goto('/#/navigator');
     await answer(page, 'Отсутствует или появилась лишняя группа');
     const label = 'Отсутствует одна или несколько групп';
     await expect(page.getByRole('button', { name: previewName(label), exact: true })).toHaveCount(0);
@@ -140,7 +140,7 @@ for (const width of [1440, 390]) {
 }
 
 test('Documented off and blinking previews still demonstrate their actual states', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/navigator');
   await answer(page, 'Нет ТУ, приём ЦС нормальный');
   const panel = page.locator('.diagnostic-aside .indicator-panel');
   await expect(panel.locator('.led-bulb.unknown')).toHaveCount(50);

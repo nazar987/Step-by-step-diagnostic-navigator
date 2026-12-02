@@ -61,7 +61,7 @@ for (const viewport of sizes) {
     test('Diagnosis, tree, sources and panel stay usable at this screen size', async ({ page }) => {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto('/');
+      await page.goto('/#/navigator');
       await expect(page.locator('.options button')).toHaveCount(8);
       await expectBoundedPage(page, 'symptom selection');
 
