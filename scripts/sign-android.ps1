@@ -26,7 +26,8 @@ New-Item -ItemType Directory -Path $signingPath -Force | Out-Null
 
 if (Test-Path -LiteralPath $keyPath) {
     if (!(Test-Path -LiteralPath $passwordPath)) { throw 'Existing key has no saved password; refusing to replace it.' }
-    $securePassword = Get-Content -LiteralPath $passwordPath -Raw | ConvertTo-SecureString
+    $storedPassword = (Get-Content -LiteralPath $passwordPath -Raw).Trim()
+    $securePassword = ConvertTo-SecureString -String $storedPassword
     $keyPassword = [System.Net.NetworkCredential]::new('', $securePassword).Password
 } else {
     $keyPassword = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
