@@ -169,8 +169,9 @@ function readDataUrl(blob) {
 
 export async function saveDutyReport(report) {
   const { format, year, month } = report;
-  if (!Object.hasOwn(mime, format) || !Number.isInteger(year) || year < 1900 || year > 9999 ||
-      !Number.isInteger(month) || month < 1 || month > 12) throw new Error('Invalid period or format');
+  const validYear = Number.isInteger(year) && year >= 1900 && year <= 9999;
+  const validMonth = Number.isInteger(month) && month >= 1 && month <= 12;
+  if (!Object.hasOwn(mime, format) || !validYear || !validMonth) throw new Error('Invalid period or format');
   const filename = 'dc-duty-' + year + '-' + String(month).padStart(2, '0') + '.' + format;
   const blob = await (format === 'xlsx' ? buildExcel(report) : buildPdf(report));
   if (window.Capacitor?.getPlatform() === 'android') {

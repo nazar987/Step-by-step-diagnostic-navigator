@@ -273,17 +273,11 @@ public final class DutyPeerService {
             while (!server.isClosed()) {
                 Socket socket = server.accept();
                 try {
-                    if (!perform(() -> {
-                        if (run != current || current.sockets.size() >= MAX_SOCKETS ||
-                            !DutyDiscovery.permitted(socket.getInetAddress(), networks)) return false;
-                        current.sockets.add(socket);
-                        if (launchReader(() -> exchange(current, socket, false, null, null))) return true;
-                        current.sockets.remove(socket);
-                        return false;
-                    })) closeQuietly(socket);
-                } catch (RuntimeException error) {
-                    closeQuietly(socket);
+                    if (perform(() -> queueIncoming(current, socket))) continue;
+                } catch (RuntimeException ignored) {
+                    // Close the socket if the transport stopped while accepting it.
                 }
+                closeQuietly(socket);
             }
         } catch (IOException | RuntimeException error) {
             post(() -> {
@@ -292,6 +286,14 @@ public final class DutyPeerService {
                 report();
             });
         }
+    }
+
+    private boolean queueIncoming(Run current, Socket socket) {
+        if (!canOpenSocket(current) || !DutyDiscovery.permitted(socket.getInetAddress(), networks)) return false;
+        current.sockets.add(socket);
+        if (launchReader(() -> exchange(current, socket, false, null, null))) return true;
+        current.sockets.remove(socket);
+        return false;
     }
 
     private void discoveryLoop(Run current) {
@@ -313,13 +315,7 @@ public final class DutyPeerService {
                     JSONObject beacon = new JSONObject(new String(packet.getData(), packet.getOffset(),
                         packet.getLength(), StandardCharsets.UTF_8));
                     perform(() -> {
-                        String id = beacon.optString("id");
-                        if (run == current && PROTOCOL.equals(beacon.optString("protocol")) &&
-                            current.group.equals(beacon.optString("group")) && isDeviceId(id) &&
-                            pairing.id().compareTo(id) < 0 && allowedPeer(id) &&
-                            DutyDiscovery.onLink(packet.getAddress(), networks)) {
-                            dial(current, packet.getAddress(), id);
-                        }
+                        handleBeacon(current, packet.getAddress(), beacon);
                         return null;
                     });
                 } catch (JSONException ignored) {
@@ -331,16 +327,26 @@ public final class DutyPeerService {
         }
     }
 
+    private void handleBeacon(Run current, InetAddress address, JSONObject beacon) {
+        if (run != current || !PROTOCOL.equals(beacon.optString("protocol")) ||
+            !current.group.equals(beacon.optString("group"))) return;
+        String id = beacon.optString("id");
+        if (!allowedPeer(id) || pairing.id().compareTo(id) >= 0) return;
+        if (DutyDiscovery.onLink(address, networks)) dial(current, address, id);
+    }
+
     private void announce(Run current) {
-        if (current.discovery == null || !current.discovery.isBound() || current.discovery.isClosed() ||
-            current.server == null || !current.server.isBound() || current.server.isClosed()) return;
+        DatagramSocket discovery = current.discovery;
+        if (discovery == null || !discovery.isBound() || discovery.isClosed()) return;
+        ServerSocket server = current.server;
+        if (server == null || !server.isBound() || server.isClosed()) return;
         byte[] bytes = json("protocol", PROTOCOL, "group", current.group, "id", pairing.id())
             .toString().getBytes(StandardCharsets.UTF_8);
         Set<Inet4Address> broadcasts = new HashSet<>();
         for (DutyDiscovery.Link link : networks) {
             if (link.broadcast() == null || !broadcasts.add(link.broadcast())) continue;
             try {
-                current.discovery.send(new DatagramPacket(bytes, bytes.length, link.broadcast(), DISCOVERY_PORT));
+                discovery.send(new DatagramPacket(bytes, bytes.length, link.broadcast(), DISCOVERY_PORT));
             } catch (IOException | SecurityException ignored) {
                 // Another interface may still be available.
             }
@@ -353,17 +359,7 @@ public final class DutyPeerService {
         Link active = current.active;
         long now = SystemClock.elapsedRealtime();
         if (active == null) {
-            announce(current);
-            List<String> addresses = new ArrayList<>();
-            if (!pairing.manualAddress().isEmpty()) addresses.add(pairing.manualAddress());
-            if (!pairing.lastAddress().isEmpty() && !addresses.contains(pairing.lastAddress())) {
-                addresses.add(pairing.lastAddress());
-            }
-            if (!addresses.isEmpty()) {
-                String address = addresses.get(current.addressIndex % addresses.size());
-                current.addressIndex = (current.addressIndex + 1) % addresses.size();
-                dial(current, DutyDiscovery.parseAddress(address), pairing.peerId());
-            }
+            reconnect(current);
         } else if (now - active.lastRead > PEER_TIMEOUT ||
             (active.writingSince != 0 && now - active.writingSince > PEER_TIMEOUT)) {
             closeQuietly(active.socket);
@@ -373,10 +369,22 @@ public final class DutyPeerService {
         report();
     }
 
+    private void reconnect(Run current) {
+        announce(current);
+        List<String> addresses = new ArrayList<>(2);
+        if (!pairing.manualAddress().isEmpty()) addresses.add(pairing.manualAddress());
+        if (!pairing.lastAddress().isEmpty() && !addresses.contains(pairing.lastAddress())) {
+            addresses.add(pairing.lastAddress());
+        }
+        if (addresses.isEmpty()) return;
+        String address = addresses.get(current.addressIndex % addresses.size());
+        current.addressIndex = (current.addressIndex + 1) % addresses.size();
+        dial(current, DutyDiscovery.parseAddress(address), pairing.peerId());
+    }
+
     private void dial(Run current, InetAddress address, String expectedPeer) {
-        if (run != current || current.active != null || current.dialing != null ||
-            current.sockets.size() >= MAX_SOCKETS || !DutyDiscovery.permitted(address, networks) ||
-            networks.stream().anyMatch(link -> link.address().equals(address))) return;
+        if (!canOpenSocket(current) || current.active != null || current.dialing != null) return;
+        if (!isRemoteAddress(address)) return;
         long now = SystemClock.elapsedRealtime();
         if (current.lastDial != 0 && now - current.lastDial < INTERVAL - 100) return;
         current.lastDial = now;
@@ -389,40 +397,55 @@ public final class DutyPeerService {
         }
     }
 
+    private boolean canOpenSocket(Run current) {
+        return run == current && current.sockets.size() < MAX_SOCKETS;
+    }
+
     private void exchange(Run current, Socket socket, boolean outgoing, InetAddress address, String expectedPeer) {
         try (socket) {
             socket.setTcpNoDelay(true);
             socket.setSoTimeout(HANDSHAKE_TIMEOUT);
             String localId = perform(() -> pairing.id());
-            DutySyncWire.Session stream;
-            if (outgoing) {
-                socket.connect(new InetSocketAddress(address, TCP_PORT), HANDSHAKE_TIMEOUT);
-                stream = DutySyncWire.connect(socket, localId, current.key);
-            } else {
-                stream = DutySyncWire.accept(socket, current.key, id -> allowedHandshake(current, id));
-                expectedPeer = stream.clientId();
-            }
-            if (!outgoing && expectedPeer == null) return;
-            DutySyncWire.writeFrame(stream.output(), DutySyncWire.hello(localId, deviceName));
-            JSONObject message = DutySyncWire.readFrame(stream.input());
-            if (message == null || !"hello".equals(message.optString("kind")) ||
-                !PROTOCOL.equals(message.optString("protocol"))) return;
-            String id = message.optString("id");
-            if (!isDeviceId(id) || id.equals(localId) || (expectedPeer != null && !expectedPeer.equals(id))) return;
-            String name = cleanName(message.optString("name"));
-            Link link = new Link(socket, stream, id, name.isEmpty() ? "Второе устройство" : name,
-                (localId.compareTo(id) < 0) == outgoing);
+            DutySyncWire.Session stream = authenticate(current, socket, outgoing, address, localId);
+            String peerId = outgoing ? expectedPeer : stream.clientId();
+            if (!outgoing && peerId == null) return;
+            Link link = exchangeHello(socket, stream, localId, peerId, outgoing);
+            if (link == null) return;
             socket.setSoTimeout(0);
-            if (!perform(() -> admit(current, link))) return;
-
-            while (!socket.isClosed()) {
-                JSONObject frame = DutySyncWire.readFrame(stream.input());
-                if (frame == null || !perform(() -> receive(current, link, frame))) break;
-            }
+            if (perform(() -> admit(current, link))) readPeerFrames(current, link);
         } catch (IOException | RuntimeException ignored) {
             // The authenticated link is retried while pairing remains configured.
         } finally {
             post(() -> forgetSocket(current, socket));
+        }
+    }
+
+    private DutySyncWire.Session authenticate(Run current, Socket socket, boolean outgoing, InetAddress address,
+                                             String localId) throws IOException {
+        if (!outgoing) return DutySyncWire.accept(socket, current.key, id -> allowedHandshake(current, id));
+        socket.connect(new InetSocketAddress(address, TCP_PORT), HANDSHAKE_TIMEOUT);
+        return DutySyncWire.connect(socket, localId, current.key);
+    }
+
+    private Link exchangeHello(Socket socket, DutySyncWire.Session stream, String localId,
+                               String expectedPeer, boolean outgoing) throws IOException {
+        DutySyncWire.writeFrame(stream.output(), DutySyncWire.hello(localId, deviceName));
+        JSONObject message = DutySyncWire.readFrame(stream.input());
+        if (message == null || !"hello".equals(message.optString("kind")) ||
+            !PROTOCOL.equals(message.optString("protocol"))) return null;
+
+        String id = message.optString("id");
+        if (!isDeviceId(id) || id.equals(localId)) return null;
+        if (expectedPeer != null && !expectedPeer.equals(id)) return null;
+        String name = cleanName(message.optString("name"));
+        return new Link(socket, stream, id, name.isEmpty() ? "Второе устройство" : name,
+            (localId.compareTo(id) < 0) == outgoing);
+    }
+
+    private void readPeerFrames(Run current, Link link) throws IOException {
+        while (!link.socket.isClosed()) {
+            JSONObject frame = DutySyncWire.readFrame(link.stream.input());
+            if (frame == null || !perform(() -> receive(current, link, frame))) break;
         }
     }
 
@@ -532,26 +555,41 @@ public final class DutyPeerService {
         String value = address.trim();
         Inet4Address parsed = DutyDiscovery.parseAddress(value);
         networks = DutyDiscovery.links();
-        if (!DutyDiscovery.permitted(parsed, networks) || networks.stream().anyMatch(link -> link.address().equals(parsed))) {
+        if (!isRemoteAddress(parsed)) {
             throw new IllegalArgumentException("Введите локальный IPv4-адрес второго устройства.");
         }
         return value;
     }
 
+    private boolean isRemoteAddress(InetAddress address) {
+        return DutyDiscovery.permitted(address, networks) &&
+            networks.stream().noneMatch(link -> link.address().equals(address));
+    }
+
     private JSONObject status() {
         Link active = run == null ? null : run.active;
-        String problem = storageError != null ? storageError
-            : run == null ? null : run.integrityError != null ? run.integrityError : active == null ? run.error : null;
-        boolean waiting = run != null && SystemClock.elapsedRealtime() - run.searchStarted < SEARCH_WINDOW;
-        String state = problem != null ? "error" : active != null ? "connected"
-            : waiting ? "searching" : pairing.key() != null ? "offline" : "idle";
+        String problem = connectionProblem(active);
+        boolean paired = pairing.key() != null;
         JSONArray addresses = new JSONArray();
         networks.stream().map(link -> link.address().getHostAddress()).distinct().sorted().forEach(addresses::put);
         String peerName = active == null ? pairing.peerName() : active.name;
-        return json("state", state, "paired", pairing.key() != null,
-            "canShowInvite", pairing.key() != null && pairing.creator() && pairing.peerId() == null,
+        return json("state", phase(active, problem, paired), "paired", paired,
+            "canShowInvite", paired && pairing.creator() && pairing.peerId() == null,
             "addresses", addresses, "peerName", peerName.isEmpty() ? null : peerName,
             "connectedAt", active == null ? null : active.connectedAt, "lastSync", lastSync, "message", problem);
+    }
+
+    private String connectionProblem(Link active) {
+        if (storageError != null || run == null) return storageError;
+        if (run.integrityError != null) return run.integrityError;
+        return active == null ? run.error : null;
+    }
+
+    private String phase(Link active, String problem, boolean paired) {
+        if (problem != null) return "error";
+        if (active != null) return "connected";
+        if (run != null && SystemClock.elapsedRealtime() - run.searchStarted < SEARCH_WINDOW) return "searching";
+        return paired ? "offline" : "idle";
     }
 
     private JSONObject report() {

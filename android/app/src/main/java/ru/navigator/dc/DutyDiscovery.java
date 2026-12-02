@@ -24,18 +24,23 @@ final class DutyDiscovery {
             for (NetworkInterface network : Collections.list(available)) {
                 if (!network.isUp() || network.isLoopback()) continue;
                 for (InterfaceAddress entry : network.getInterfaceAddresses()) {
-                    if (!(entry.getAddress() instanceof Inet4Address address) || address.isLoopbackAddress()) continue;
-                    int prefix = entry.getNetworkPrefixLength();
-                    if (prefix <= 0 || prefix > 32) continue;
-                    int mask = -1 << (32 - prefix);
-                    Inet4Address broadcast = prefix < 31 ? fromInt(asInt(address) | ~mask) : null;
-                    links.add(new Link(address, mask, broadcast));
+                    Link link = linkFor(entry);
+                    if (link != null) links.add(link);
                 }
             }
         } catch (SocketException | SecurityException ignored) {
             // Interface addresses may disappear while a network is changing.
         }
         return links;
+    }
+
+    private static Link linkFor(InterfaceAddress entry) {
+        if (!(entry.getAddress() instanceof Inet4Address address) || address.isLoopbackAddress()) return null;
+        int prefix = entry.getNetworkPrefixLength();
+        if (prefix <= 0 || prefix > 32) return null;
+        int mask = -1 << (32 - prefix);
+        Inet4Address broadcast = prefix < 31 ? fromInt(asInt(address) | ~mask) : null;
+        return new Link(address, mask, broadcast);
     }
 
     static Inet4Address parseAddress(String text) {
@@ -62,11 +67,13 @@ final class DutyDiscovery {
         if (!(address instanceof Inet4Address ipv4)) return false;
         byte[] raw = ipv4.getAddress();
         int first = raw[0] & 255;
-        int second = raw[1] & 255;
-        return first > 0 && first != 127 && first < 224 && (
-            first == 10 || (first == 172 && second >= 16 && second <= 31) ||
-            (first == 192 && second == 168) || (first == 169 && second == 254) || onLink(ipv4, links)
-        );
+        if (first == 0 || first == 127 || first >= 224) return false;
+        return isPrivateOrLinkLocal(first, raw[1] & 255) || onLink(ipv4, links);
+    }
+
+    private static boolean isPrivateOrLinkLocal(int first, int second) {
+        return first == 10 || (first == 172 && second >= 16 && second <= 31) ||
+            (first == 192 && second == 168) || (first == 169 && second == 254);
     }
 
     private static int asInt(Inet4Address address) {

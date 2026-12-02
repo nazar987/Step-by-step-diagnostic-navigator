@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Radio } from 'lucide-react';
 import HomeLink from './HomeLink.jsx';
 import { DutySync } from './DutySync.jsx';
@@ -6,19 +6,28 @@ import { DutySync } from './DutySync.jsx';
 const channel = 'dc-duty-frame-v1';
 const frameOrigin = window.location.protocol === 'file:' ? '*' : window.location.origin;
 
-export default function DutySection({ active, api }) {
-  const frame = useRef(null);
-  const syncButton = useRef(null);
+function saveReport(report, send) {
+  import('../duty-export.js')
+    .then(({ saveDutyReport }) => saveDutyReport(report))
+    .then(saved => send('report-result', { saved }))
+    .catch(() => send('report-result', { error: true }));
+}
+
+function isFrameMessage({ source, origin, data }, frameWindow) {
+  if (source !== frameWindow || data?.channel !== channel) return false;
+  return frameOrigin === '*' || origin === frameOrigin;
+}
+
+function useDutyFrame(frame, api) {
   const ready = useRef(false);
   const pending = useRef(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [status, setStatus] = useState({ state: 'idle' });
   const [conflicts, setConflicts] = useState([]);
   const [syncError, setSyncError] = useState('');
 
-  function send(type, value) {
+  const send = useCallback((type, value) => {
     frame.current?.contentWindow?.postMessage({ channel, type, value }, frameOrigin);
-  }
+  }, [frame]);
 
   useEffect(() => {
     let current = true;
@@ -31,29 +40,31 @@ export default function DutySection({ active, api }) {
       else pending.current = document;
     };
 
-    function onMessage(event) {
-      const { source, origin, data } = event;
-      if (source !== frame.current?.contentWindow || data?.channel !== channel ||
-          (frameOrigin !== '*' && origin !== frameOrigin)) return;
-      if (data.type === 'ready') {
-        ready.current = true;
-        send('initialize', { sync: Boolean(api), device: api?.device });
-        if (pending.current) {
-          send('merge', pending.current);
-          pending.current = null;
-        }
-      } else if (data.type === 'report') {
-        import('../duty-export.js')
-          .then(({ saveDutyReport }) => saveDutyReport(data.value))
-          .then(saved => send('report-result', { saved }))
-          .catch(() => send('report-result', { error: true }));
-      } else if (api && data.type === 'document') {
-        setConflicts(data.value.conflicts);
-        setSyncError('');
-        api.publish(data.value.document).catch(() => showError('Не удалось передать журнал синхронизации.'));
-      } else if (api && data.type === 'sync-error') {
-        showError(data.value);
+    function initializeFrame() {
+      ready.current = true;
+      send('initialize', { sync: Boolean(api), device: api?.device });
+      if (pending.current) {
+        send('merge', pending.current);
+        pending.current = null;
       }
+    }
+
+    const actions = new Map([
+      ['ready', initializeFrame],
+      ['report', report => saveReport(report, send)],
+    ]);
+    if (api) {
+      actions.set('document', ({ conflicts, document }) => {
+        setConflicts(conflicts);
+        setSyncError('');
+        api.publish(document).catch(() => showError('Не удалось передать журнал синхронизации.'));
+      });
+      actions.set('sync-error', showError);
+    }
+
+    function onMessage(event) {
+      if (!isFrameMessage(event, frame.current?.contentWindow)) return;
+      actions.get(event.data.type)?.(event.data.value);
     }
 
     window.addEventListener('message', onMessage);
@@ -77,7 +88,16 @@ export default function DutySection({ active, api }) {
       offStatus?.();
       offDocument?.();
     };
-  }, [api]);
+  }, [api, frame, send]);
+
+  return { status, syncError, conflicts, send };
+}
+
+export default function DutySection({ active, api }) {
+  const frame = useRef(null);
+  const syncButton = useRef(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const { status, syncError, conflicts, send } = useDutyFrame(frame, api);
 
   const caption = conflicts.length
     ? 'Конфликты · ' + conflicts.length

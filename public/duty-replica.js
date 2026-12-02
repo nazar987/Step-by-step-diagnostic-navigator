@@ -10,6 +10,10 @@
     return value !== null && typeof value === 'object' && !Array.isArray(value);
   }
 
+  function isIdentifier(value) {
+    return typeof value === 'string' && identifier.test(value);
+  }
+
   function validDate(value) {
     const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     if (!parts) return false;
@@ -29,18 +33,17 @@
     throw new Error('Invalid replica record key');
   }
 
+  function validEmployeeValue(field, value) {
+    if (field === 'order') return Number.isSafeInteger(value) && value >= 0;
+    if (typeof value !== 'string' || value.trim() !== value) return false;
+    const limit = field === 'mobile' || field === 'phone' ? 60 : 120;
+    return value.length <= limit && (field !== 'name' || value.length > 0);
+  }
+
   function validateValue(record, value) {
     if (value === null) return;
-    if (record.type === 'shift') {
-      if (shiftCodes.has(value)) return;
-    } else if (record.field === 'order') {
-      if (Number.isSafeInteger(value) && value >= 0) return;
-    } else {
-      const limit = record.field === 'mobile' || record.field === 'phone' ? 60 : 120;
-      if (typeof value === 'string' && value.length <= limit && value.trim() === value &&
-          (record.field !== 'name' || value.length)) return;
-    }
-    throw new Error('Invalid replica value');
+    const valid = record.type === 'shift' ? shiftCodes.has(value) : validEmployeeValue(record.field, value);
+    if (!valid) throw new Error('Invalid replica value');
   }
 
   function compare(a, b) {
@@ -91,9 +94,25 @@
     return live.map(([, version]) => version);
   }
 
+  function restoreRevision(record, version) {
+    if (!isObject(version)) throw new Error('Invalid replica revision');
+    validateValue(record, version.value);
+    const clock = normalizeClock(version.clock);
+    const restored = { clock, value: version.value };
+    if (Object.hasOwn(version, 'author')) {
+      if (!isIdentifier(version.author) || !Object.hasOwn(clock, version.author)) {
+        throw new Error('Invalid replica author');
+      }
+      restored.author = version.author;
+    } else {
+      const actors = Object.keys(clock);
+      if (actors.length === 1) restored.author = actors[0];
+    }
+    return restored;
+  }
+
   function restore(document) {
-    if (!isObject(document) || document.version !== 1 || typeof document.actor !== 'string' ||
-        !identifier.test(document.actor) || !isObject(document.records)) {
+    if (!isObject(document) || document.version !== 1 || !isIdentifier(document.actor) || !isObject(document.records)) {
       throw new Error('Invalid schedule replica');
     }
     const records = Object.create(null);
@@ -102,33 +121,17 @@
       if (!Array.isArray(versions) || !versions.length || versions.length > MAX_CLOCK_ENTRIES) {
         throw new Error('Invalid replica revisions');
       }
-      records[key] = combine(versions.map(version => {
-        if (!isObject(version)) throw new Error('Invalid replica revision');
-        validateValue(record, version.value);
-        const clock = normalizeClock(version.clock);
-        const restored = { clock, value: version.value };
-        if (Object.hasOwn(version, 'author')) {
-          if (typeof version.author !== 'string' || !identifier.test(version.author) ||
-              !Object.hasOwn(clock, version.author)) throw new Error('Invalid replica author');
-          restored.author = version.author;
-        } else {
-          const actors = Object.keys(clock);
-          if (actors.length === 1) restored.author = actors[0];
-        }
-        return restored;
-      }));
+      records[key] = combine(versions.map(version => restoreRevision(record, version)));
     }
     return { version: 1, actor: document.actor, records };
   }
 
-  function flatten(state) {
-    if (!isObject(state) || state.version !== 1 || !Array.isArray(state.employees) ||
-        !isObject(state.shifts)) throw new Error('Invalid schedule');
-    const data = new Map();
+  function flattenEmployees(roster, data) {
     const employees = new Set();
-    for (const employee of state.employees) {
-      if (!isObject(employee) || typeof employee.id !== 'string' || !identifier.test(employee.id) ||
-          employees.has(employee.id)) throw new Error('Invalid employee');
+    for (const employee of roster) {
+      if (!isObject(employee) || !isIdentifier(employee.id) || employees.has(employee.id)) {
+        throw new Error('Invalid employee');
+      }
       employees.add(employee.id);
       for (const field of fields) {
         const value = employee[field];
@@ -137,6 +140,14 @@
         data.set('employee/' + employee.id + '/' + field, value);
       }
     }
+    return employees;
+  }
+
+  function flatten(state) {
+    if (!isObject(state) || state.version !== 1 || !Array.isArray(state.employees) ||
+        !isObject(state.shifts)) throw new Error('Invalid schedule');
+    const data = new Map();
+    const employees = flattenEmployees(state.employees, data);
     for (const [id, row] of Object.entries(state.shifts)) {
       if (!employees.has(id) || !isObject(row)) throw new Error('Invalid shift row');
       for (const [date, code] of Object.entries(row)) {
@@ -148,7 +159,7 @@
   }
 
   function create(state, actor = globalThis.crypto.randomUUID()) {
-    if (typeof actor !== 'string' || !identifier.test(actor)) throw new Error('Invalid replica actor');
+    if (!isIdentifier(actor)) throw new Error('Invalid replica actor');
     const data = flatten(state);
     state.employees.forEach(({ id }, index) => data.set('employee/' + id + '/order', index));
     const records = Object.create(null);
@@ -211,31 +222,42 @@
     return [{ clock: normalizeClock(clock), value, author: replica.actor }];
   }
 
-  function edit(replica, nextState) {
-    const previousState = view(replica).state;
-    const previous = flatten(previousState);
-    const next = flatten(nextState);
-    const previousIds = new Set(previousState.employees.map(employee => employee.id));
-    const nextIds = new Set(nextState.employees.map(employee => employee.id));
-    const added = new Set([...nextIds].filter(id => !previousIds.has(id)));
-    const removed = new Set([...previousIds].filter(id => !nextIds.has(id)));
+  function changedValues(previous, next) {
     const changes = new Map();
     const keys = new Set([...previous.keys(), ...next.keys()]);
-
     for (const key of keys) {
       const value = next.get(key) ?? null;
       if (value !== (previous.get(key) ?? null)) changes.set(key, value);
     }
+    return changes;
+  }
+
+  function updateRosterChanges(changes, records, { previous, next, values }) {
+    const previousIds = new Set(previous.map(employee => employee.id));
+    const nextIds = new Set(next.map(employee => employee.id));
+    const added = [...nextIds].filter(id => !previousIds.has(id));
+    const addedIds = new Set(added);
+    const removed = new Set([...previousIds].filter(id => !nextIds.has(id)));
     let order = -1;
-    for (const [key, versions] of Object.entries(replica.records)) {
+    for (const [key, versions] of Object.entries(records)) {
       const { employeeId, field, type } = describeKey(key);
       if (field === 'order' && versions[0].value !== null) order = Math.max(order, versions[0].value);
-      if ((removed.has(employeeId) || (added.has(employeeId) && type === 'shift' && !next.has(key))) &&
-          versions.some(version => version.value !== null)) changes.set(key, null);
+      const obsoleteShift = type === 'shift' && addedIds.has(employeeId) && !values.has(key);
+      if ((removed.has(employeeId) || obsoleteShift) && versions.some(version => version.value !== null)) {
+        changes.set(key, null);
+      }
     }
-    for (const { id } of nextState.employees) {
-      if (added.has(id)) changes.set('employee/' + id + '/order', ++order);
-    }
+    for (const id of added) changes.set('employee/' + id + '/order', ++order);
+  }
+
+  function edit(replica, nextState) {
+    const previous = view(replica).state;
+    const before = flatten(previous);
+    const after = flatten(nextState);
+    const changes = changedValues(before, after);
+    updateRosterChanges(changes, replica.records, {
+      previous: previous.employees, next: nextState.employees, values: after,
+    });
     if (!changes.size) return replica;
     const records = { ...replica.records };
     for (const [key, value] of changes) records[key] = nextRevision(replica, key, value);

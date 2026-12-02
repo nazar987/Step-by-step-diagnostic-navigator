@@ -246,33 +246,43 @@ final class DutySyncWire {
     }
 
     private static JSONObject parseObject(String json) throws IOException {
-        // JSONTokener parses nested containers recursively. Limit their depth before parsing.
-        int depth = 0;
-        boolean quoted = false;
-        boolean escaped = false;
-        for (int i = 0; i < json.length(); i++) {
-            char character = json.charAt(i);
-            if (quoted) {
-                if (escaped) escaped = false;
-                else if (character == '\\') escaped = true;
-                else if (character == '"') quoted = false;
-            } else if (character == '"') {
-                quoted = true;
-            } else if (character == '{' || character == '[') {
-                if (++depth > MAX_JSON_DEPTH) throw new IOException(UNREADABLE);
-            } else if (character == '}' || character == ']') {
-                if (--depth < 0) throw new IOException(UNREADABLE);
-            } else if (character == '/' || character == '\'' || character == 0) {
-                throw new IOException(UNREADABLE);
-            }
-        }
-        if (quoted || depth != 0) throw new IOException(UNREADABLE);
+        checkJsonStructure(json);
         try {
             JSONTokener reader = new JSONTokener(json);
             Object result = reader.nextValue();
             if (result instanceof JSONObject && reader.nextClean() == 0) return (JSONObject) result;
         } catch (JSONException e) {
             throw new IOException(UNREADABLE);
+        }
+        throw new IOException(UNREADABLE);
+    }
+
+    private static void checkJsonStructure(String json) throws IOException {
+        // JSONTokener parses nested containers recursively. Limit their depth before parsing.
+        int depth = 0;
+        for (int i = 0; i < json.length(); i++) {
+            switch (json.charAt(i)) {
+                case '"' -> i = closingQuote(json, i + 1);
+                case '{', '[' -> {
+                    if (++depth > MAX_JSON_DEPTH) throw new IOException(UNREADABLE);
+                }
+                case '}', ']' -> {
+                    if (--depth < 0) throw new IOException(UNREADABLE);
+                }
+                case '/', '\'', 0 -> throw new IOException(UNREADABLE);
+                default -> {
+                    // JSONTokener checks the remaining JSON syntax.
+                }
+            }
+        }
+        if (depth != 0) throw new IOException(UNREADABLE);
+    }
+
+    private static int closingQuote(String json, int start) throws IOException {
+        for (int i = start; i < json.length(); i++) {
+            char character = json.charAt(i);
+            if (character == '"') return i;
+            if (character == '\\') i++;
         }
         throw new IOException(UNREADABLE);
     }

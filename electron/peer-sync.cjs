@@ -113,6 +113,30 @@ function checksum(payload) {
   return createHash('sha256').update(payload, 'utf8').digest('hex');
 }
 
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function verifyDocument({ version, digest, payload }, previousDigest) {
+  if (version !== DOCUMENT_VERSION) {
+    throw new Error('Версии обмена не совпадают. Обновите программу на обоих ПК и повторите поиск.');
+  }
+  if (typeof payload !== 'string' || typeof digest !== 'string' || digest !== checksum(payload)) {
+    throw new Error('Контрольная сумма SHA-256 не совпала. Проверьте версии программы на обоих ПК и повторите поиск.');
+  }
+  if (digest === previousDigest) return null;
+
+  const errorMessage = 'Полученные данные графика не удалось прочитать. Повторите поиск и обмен.';
+  let document;
+  try {
+    document = JSON.parse(payload);
+  } catch {
+    throw new Error(errorMessage);
+  }
+  if (!isRecord(document)) throw new Error(errorMessage);
+  return document;
+}
+
 function readFrames(socket, onFrame) {
   let parts = [];
   let size = 0;
@@ -178,6 +202,15 @@ function createPeerSync({
     return first > 0 && first < 224 && (isPrivate(address) || isOnLink(address));
   }
 
+  function isCurrentPeerSocket(run, socket) {
+    return run === network && permittedAddress(socket.remoteAddress);
+  }
+
+  function isAllowedPeerId(id) {
+    if (!isDeviceId(id) || id === settings.id) return false;
+    return !settings.peerId || settings.peerId === id;
+  }
+
   function readAddress(value) {
     if (value === undefined || value === null || value === '') return '';
     if (typeof value !== 'string') throw new Error('Введите IPv4-адрес второго ПК.');
@@ -189,17 +222,23 @@ function createPeerSync({
     return address;
   }
 
+  function connectionState(peer, problem) {
+    if (problem) return 'error';
+    if (peer) return 'connected';
+    if (network && Date.now() - network.searchStarted < SEARCH_WINDOW) return 'searching';
+    return settings.key ? 'offline' : 'idle';
+  }
+
   function getStatus() {
-    const active = network?.active;
-    const waiting = network && Date.now() - network.searchStarted < SEARCH_WINDOW;
-    const problem = storageError || network?.integrityError || (!active && network?.error) || undefined;
+    const peer = network?.active?.peer;
+    const problem = storageError || network?.integrityError || (!peer && network?.error) || undefined;
     return {
-      state: problem ? 'error' : active ? 'connected' : waiting ? 'searching' : settings.key ? 'offline' : 'idle',
+      state: connectionState(peer, problem),
       paired: Boolean(settings.key),
       canShowInvite: Boolean(settings.key && settings.creator && !settings.peerId),
       addresses: [...new Set(lanInterfaces().map(item => item.address))].sort(),
-      peerName: active?.name || settings.peerName || undefined,
-      connectedAt: active?.connectedAt,
+      peerName: peer?.name || settings.peerName || undefined,
+      connectedAt: peer?.connectedAt,
       lastSync,
       message: problem,
     };
@@ -217,102 +256,103 @@ function createPeerSync({
 
   function sendLatest(run) {
     const connection = run.active;
-    if (!connection || !documentFrame || connection.sent === documentFrame || connection.blocked) return;
+    if (!connection || connection.blocked) return;
+    if (!documentFrame || connection.sent === documentFrame) return;
     connection.sent = documentFrame;
     connection.blocked = !connection.socket.write(documentFrame);
   }
 
   function receiveDocument(run, socket, message) {
-    const { version, digest, payload } = message;
     let updated;
-    if (version !== DOCUMENT_VERSION) {
-      run.integrityError = 'Версии обмена не совпадают. Обновите программу на обоих ПК и повторите поиск.';
-    } else if (typeof payload !== 'string' || typeof digest !== 'string' || digest !== checksum(payload)) {
-      run.integrityError = 'Контрольная сумма SHA-256 не совпала. Проверьте версии программы на обоих ПК и повторите поиск.';
-    } else {
-      try {
-        if (remoteChecksum !== digest) {
-          updated = JSON.parse(payload);
-          if (!updated || typeof updated !== 'object' || Array.isArray(updated)) throw new Error('Invalid document');
-        }
-        run.integrityError = undefined;
-      } catch {
-        run.integrityError = 'Полученные данные графика не удалось прочитать. Повторите поиск и обмен.';
-      }
-    }
-    if (!run.integrityError) {
-      if (updated) {
-        remoteDocument = updated;
-        remoteChecksum = digest;
-        onDocument(updated);
-      }
-      lastSync = Date.now();
+    try {
+      updated = verifyDocument(message, remoteChecksum);
+    } catch (error) {
+      run.integrityError = error.message;
       report();
-      return;
-    }
-    report();
-    socket.destroy();
-  }
-
-  function attach(run, socket, direction, expectedPeer) {
-    if (run !== network || !permittedAddress(socket.remoteAddress)) {
       socket.destroy();
       return;
     }
+
+    run.integrityError = undefined;
+    if (updated) {
+      remoteDocument = updated;
+      remoteChecksum = message.digest;
+      onDocument(updated);
+    }
+    lastSync = Date.now();
+    report();
+  }
+
+  function rememberPeer(run, id, name, address) {
+    if (settings.peerId === id && settings.peerName === name && settings.lastAddress === address) return true;
+    try {
+      persist({ ...settings, peerId: id, peerName: name, lastAddress: address });
+      return true;
+    } catch {
+      run.error = 'Не удалось сохранить параметры сопряжения.';
+      report();
+      return false;
+    }
+  }
+
+  function acceptHello(run, connection, message) {
+    const { id, kind, protocol, name } = message;
+    const { direction, expectedPeer, socket } = connection;
+    if (kind !== 'hello' || protocol !== PROTOCOL) return false;
+    if (!isAllowedPeerId(id) || (expectedPeer && id !== expectedPeer)) return false;
+
+    const previous = run.active;
+    const preferred = (settings.id < id) === (direction === 'out');
+    // Both ends prefer the connection started by the device with the lower ID.
+    if (previous && (!preferred || previous.peer.preferred)) return false;
+
+    const peer = { name: cleanName(name) || 'Второй ПК', preferred, connectedAt: Date.now() };
+    if (!rememberPeer(run, id, peer.name, socket.remoteAddress)) return false;
+
+    connection.peer = peer;
+    socket.setTimeout(0);
+    run.active = connection;
+    run.error = '';
+    previous?.socket.destroy();
+    report();
+    sendLatest(run);
+    return true;
+  }
+
+  function receiveFrame(run, connection, message) {
+    const { socket } = connection;
+    if (run !== network || !isRecord(message)) return socket.destroy();
+    connection.lastRead = Date.now();
+    if (!connection.peer) {
+      if (!acceptHello(run, connection, message)) socket.destroy();
+      return;
+    }
+    if (run.active !== connection || message.kind === 'ping') return;
+    if (message.kind !== 'document') return socket.destroy();
+    receiveDocument(run, socket, message);
+  }
+
+  function detach(run, connection) {
+    run.sockets.delete(connection.socket);
+    if (run !== network || run.active !== connection) return;
+    run.active = null;
+    run.searchStarted = Date.now();
+    report();
+  }
+
+  function attach(run, socket, direction, expectedPeer) {
+    if (!isCurrentPeerSocket(run, socket)) return socket.destroy();
     run.sockets.add(socket);
-    const connection = { socket, direction, id: null, lastRead: Date.now() };
+    const connection = { socket, direction, expectedPeer, peer: null, lastRead: Date.now() };
     socket.setNoDelay(true);
     socket.on('error', () => socket.destroy());
     socket.on('drain', () => {
       connection.blocked = false;
       if (run === network && run.active === connection) sendLatest(run);
     });
-    socket.on('close', () => {
-      run.sockets.delete(socket);
-      if (run === network && run.active === connection) {
-        run.active = null;
-        run.searchStarted = Date.now();
-        report();
-      }
-    });
+    socket.on('close', () => detach(run, connection));
     socket.setTimeout(HANDSHAKE_TIMEOUT, () => socket.destroy());
-    readFrames(socket, message => {
-      if (!message || typeof message !== 'object' || run !== network) return socket.destroy();
-      connection.lastRead = Date.now();
-      if (!connection.id) {
-        const { id, protocol, name } = message;
-        if (message.kind !== 'hello' || protocol !== PROTOCOL || !isDeviceId(id) ||
-            id === settings.id || (expectedPeer && id !== expectedPeer) || (settings.peerId && id !== settings.peerId)) {
-          return socket.destroy();
-        }
-        const current = run.active;
-        const preferred = (settings.id < id) === (direction === 'out');
-        if (current && (!preferred || current.preferred)) return socket.destroy();
-
-        connection.id = id;
-        connection.name = cleanName(name) || 'Второй ПК';
-        connection.connectedAt = Date.now();
-        connection.preferred = preferred;
-        if (settings.peerId !== id || settings.peerName !== connection.name || settings.lastAddress !== socket.remoteAddress) {
-          try {
-            persist({ ...settings, peerId: id, peerName: connection.name, lastAddress: socket.remoteAddress });
-          } catch {
-            run.error = 'Не удалось сохранить параметры сопряжения.';
-            report();
-            return socket.destroy();
-          }
-        }
-        socket.setTimeout(0);
-        run.active = connection;
-        run.error = '';
-        current?.socket.destroy();
-        report();
-        return sendLatest(run);
-      }
-      if (run.active !== connection || message.kind === 'ping') return;
-      if (message.kind !== 'document') return socket.destroy();
-      receiveDocument(run, socket, message);
-    });
+    readFrames(socket, message => receiveFrame(run, connection, message));
     socket.write(encodeFrame({ kind: 'hello', protocol: PROTOCOL, id: settings.id, name: cleanName(os.hostname()) }));
   }
 
@@ -333,35 +373,46 @@ function createPeerSync({
     socket.on('close', () => { if (run.dialing === socket) run.dialing = null; });
   }
 
+  function receiveBeacon(run, buffer, { address }) {
+    if (run !== network || buffer.length > MAX_BEACON) return;
+    const local = isOnLink(address) || (allowLoopback && address.startsWith('127.'));
+    if (!local) return;
+    try {
+      const peer = JSON.parse(buffer.toString('utf8'));
+      if (peer?.protocol !== PROTOCOL || peer.group !== run.group) return;
+      if (!isAllowedPeerId(peer.id) || settings.id >= peer.id) return;
+      dial(run, address, peer.id);
+    } catch {
+      // Discard invalid datagrams and let later advertisements retry discovery.
+    }
+  }
+
+  function closeDiscovery(run) {
+    run.broadcastReady = false;
+    try {
+      run.discovery?.close();
+    } catch {
+      // A failed bind or an earlier socket error may have already closed discovery.
+    }
+  }
+
+  function enableBroadcast(run, socket) {
+    if (run !== network) return closeDiscovery(run);
+    try {
+      socket.setBroadcast(true);
+      run.broadcastReady = true;
+      beacon(run);
+    } catch {
+      // Manual dialing remains available if the network does not support broadcast.
+    }
+  }
+
   function discover(run) {
     const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
     run.discovery = socket;
-    socket.on('error', () => {
-      run.broadcastReady = false;
-      try { socket.close(); } catch {}
-    });
-    socket.on('message', (buffer, source) => {
-      const local = isOnLink(source.address) || (allowLoopback && source.address.startsWith('127.'));
-      if (run !== network || buffer.length > MAX_BEACON || !local) return;
-      try {
-        const peer = JSON.parse(buffer.toString('utf8'));
-        if (peer?.protocol === PROTOCOL && peer.group === run.group && isDeviceId(peer.id) &&
-            settings.id < peer.id && (!settings.peerId || settings.peerId === peer.id)) {
-          dial(run, source.address, peer.id);
-        }
-      } catch {}
-    });
-    socket.bind(discoveryPort, '0.0.0.0', () => {
-      if (run !== network) {
-        socket.close();
-        return;
-      }
-      try {
-        socket.setBroadcast(true);
-        run.broadcastReady = true;
-        beacon(run);
-      } catch {}
-    });
+    socket.on('error', () => closeDiscovery(run));
+    socket.on('message', (buffer, source) => receiveBeacon(run, buffer, source));
+    socket.bind(discoveryPort, '0.0.0.0', () => enableBroadcast(run, socket));
   }
 
   function beacon(run) {
@@ -390,20 +441,12 @@ function createPeerSync({
     report();
   }
 
-  function start() {
-    if (!settings.key || network) return;
-    const secret = Buffer.from(settings.key, 'base64url');
-    const run = {
-      secret, group: createHash('sha256').update(PROTOCOL).update(secret).digest('base64url').slice(0, 22),
-      sockets: new Set(), rawSockets: new Set(), searchStarted: Date.now(), addressIndex: 0,
-    };
-    network = run;
+  function listen(run) {
     const identities = new WeakMap();
     run.server = tls.createServer({
       ...secureOptions, handshakeTimeout: HANDSHAKE_TIMEOUT,
       pskCallback: (socket, id) => {
-        if (run !== network || !permittedAddress(socket.remoteAddress) || !isDeviceId(id) ||
-            id === settings.id || (settings.peerId && id !== settings.peerId)) return null;
+        if (!isCurrentPeerSocket(run, socket) || !isAllowedPeerId(id)) return null;
         identities.set(socket, id);
         return run.secret;
       },
@@ -416,7 +459,7 @@ function createPeerSync({
     run.server.on('connection', socket => {
       run.rawSockets.add(socket);
       socket.on('close', () => run.rawSockets.delete(socket));
-      if (run !== network || !permittedAddress(socket.remoteAddress)) socket.destroy();
+      if (!isCurrentPeerSocket(run, socket)) socket.destroy();
     });
     run.server.on('error', () => {
       if (run !== network) return;
@@ -424,6 +467,17 @@ function createPeerSync({
       report();
     });
     run.server.listen(tcpPort, listenAddress, () => beacon(run));
+  }
+
+  function start() {
+    if (!settings.key || network) return;
+    const secret = Buffer.from(settings.key, 'base64url');
+    const run = {
+      secret, group: createHash('sha256').update(PROTOCOL).update(secret).digest('base64url').slice(0, 22),
+      sockets: new Set(), rawSockets: new Set(), searchStarted: Date.now(), addressIndex: 0,
+    };
+    network = run;
+    listen(run);
     if (discoveryEnabled) discover(run);
     run.timer = setInterval(() => tick(run), interval);
     tick(run);
@@ -438,7 +492,7 @@ function createPeerSync({
     for (const socket of run.sockets) socket.destroy();
     for (const socket of run.rawSockets) socket.destroy();
     run.server.close();
-    try { run.discovery?.close(); } catch {}
+    closeDiscovery(run);
   }
 
   function createInvite() {
@@ -483,7 +537,7 @@ function createPeerSync({
   }
 
   function publish(document) {
-    if (!document || typeof document !== 'object' || Array.isArray(document)) throw new Error('Некорректные данные графика.');
+    if (!isRecord(document)) throw new Error('Некорректные данные графика.');
     const payload = JSON.stringify(document);
     const frame = encodeFrame({ kind: 'document', version: DOCUMENT_VERSION, digest: checksum(payload), payload });
     if (!documentFrame?.equals(frame)) {
