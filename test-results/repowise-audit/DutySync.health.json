@@ -1,0 +1,162 @@
+{
+  "kpis": {
+    "hotspot_health": 6.0,
+    "average_health": 7.67,
+    "worst_performer_path": "electron/peer-sync.cjs",
+    "worst_performer_score": 2.34,
+    "worst_test_path": "tests/desktop-smoke.cjs",
+    "worst_test_score": 9.64,
+    "file_count": 39,
+    "maintainability_average": 7.88,
+    "maintainability_hotspot": 7.75,
+    "performance_average": 9.98,
+    "performance_hotspot": 10.0,
+    "structure_average": 2.17,
+    "history_average": 0.15,
+    "structure_hotspot": 2.91,
+    "history_hotspot": 1.1,
+    "production_average": 6.42,
+    "production_file_count": 20,
+    "unanalysed_file_count": 0,
+    "analysed_share": 1.0
+  },
+  "analyzer_version": 44,
+  "scope": "all",
+  "counts": "everything",
+  "queue_counts": {
+    "findings": {
+      "inventory": 61,
+      "in_scope": 51,
+      "eligible": 10,
+      "due": 3,
+      "shown": 0,
+      "excluded": {
+        "not_file_lead": 16,
+        "low_value_kind": 9,
+        "small_function": 9,
+        "moderate_quiet": 7,
+        "test": 2
+      },
+      "gated": 8
+    },
+    "causes": {
+      "inventory": 1,
+      "in_scope": 1,
+      "eligible": 0,
+      "due": 0,
+      "shown": 0,
+      "excluded": {
+        "no_strategy": 1
+      },
+      "gated": 0
+    },
+    "plans": {
+      "inventory": 0,
+      "in_scope": 0,
+      "eligible": 0,
+      "due": 0,
+      "shown": 0,
+      "excluded": {},
+      "gated": 0
+    },
+    "items": {
+      "inventory": 18,
+      "in_scope": 13,
+      "eligible": 10,
+      "due": 3,
+      "shown": 0,
+      "excluded": {
+        "test": 5,
+        "low_value_kind": 1,
+        "no_strategy": 1,
+        "small_function": 1
+      },
+      "gated": 0
+    }
+  },
+  "metrics": [
+    {
+      "file_path": "src/components/DutySync.jsx",
+      "score": 7.13,
+      "max_ccn": 37,
+      "max_nesting": 1,
+      "nloc": 260,
+      "has_test_file": false,
+      "line_coverage_pct": null,
+      "branch_coverage_pct": null,
+      "duplication_pct": 3.08,
+      "history": "short"
+    }
+  ],
+  "findings": [
+    {
+      "biomarker_type": "complex_method",
+      "severity": "critical",
+      "file_path": "src/components/DutySync.jsx",
+      "function_name": "DutySync",
+      "health_impact": 1.816,
+      "details": {
+        "ccn": 37,
+        "cognitive": 36,
+        "nloc": 205,
+        "dispatch_share": 0.0,
+        "symbol_line": 62,
+        "deepest_block": {
+          "start": 74,
+          "end": 76
+        }
+      },
+      "reason": "DutySync has cyclomatic complexity 37"
+    },
+    {
+      "biomarker_type": "large_method",
+      "severity": "high",
+      "file_path": "src/components/DutySync.jsx",
+      "function_name": "DutySync",
+      "health_impact": 0.76,
+      "details": {
+        "nloc": 205,
+        "ccn": 37,
+        "span": 219,
+        "dispatch_share": 0.0,
+        "markup_nloc": 62,
+        "symbol_line": 62,
+        "deepest_block": {
+          "start": 74,
+          "end": 76
+        }
+      },
+      "reason": "DutySync is 143 lines of code besides 62 of JSX markup (219 with blanks and comments)"
+    },
+    {
+      "biomarker_type": "untested_complexity",
+      "severity": "medium",
+      "file_path": "src/components/DutySync.jsx",
+      "function_name": "DutySync",
+      "health_impact": 0.0,
+      "details": {
+        "crap": 1406.0,
+        "ccn": 37,
+        "coverage_basis": "estimated",
+        "action": "refactor",
+        "coverage_tier": "none",
+        "symbol_line": 62
+      },
+      "reason": "DutySync has CRAP 1406 (complexity 37, estimated, no test found reaching it); full coverage would not bring it under 30, so simplify it"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "low",
+      "file_path": "src/components/DutySync.jsx",
+      "function_name": "DutySync",
+      "health_impact": 0.29,
+      "details": {
+        "operator_count": 3,
+        "enclosing_construct": "ternary",
+        "dispatch_share": 0.0,
+        "symbol_line": 62
+      },
+      "reason": "ternary condition combines 3 boolean operators"
+    }
+  ]
+}

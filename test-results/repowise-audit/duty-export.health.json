@@ -1,0 +1,193 @@
+{
+  "kpis": {
+    "hotspot_health": 6.0,
+    "average_health": 7.67,
+    "worst_performer_path": "electron/peer-sync.cjs",
+    "worst_performer_score": 2.34,
+    "worst_test_path": "tests/desktop-smoke.cjs",
+    "worst_test_score": 9.64,
+    "file_count": 39,
+    "maintainability_average": 7.88,
+    "maintainability_hotspot": 7.75,
+    "performance_average": 9.98,
+    "performance_hotspot": 10.0,
+    "structure_average": 2.17,
+    "history_average": 0.15,
+    "structure_hotspot": 2.91,
+    "history_hotspot": 1.1,
+    "production_average": 6.42,
+    "production_file_count": 20,
+    "unanalysed_file_count": 0,
+    "analysed_share": 1.0
+  },
+  "analyzer_version": 44,
+  "scope": "all",
+  "counts": "everything",
+  "queue_counts": {
+    "findings": {
+      "inventory": 61,
+      "in_scope": 51,
+      "eligible": 10,
+      "due": 3,
+      "shown": 0,
+      "excluded": {
+        "not_file_lead": 16,
+        "low_value_kind": 9,
+        "small_function": 9,
+        "moderate_quiet": 7,
+        "test": 2
+      },
+      "gated": 8
+    },
+    "causes": {
+      "inventory": 1,
+      "in_scope": 1,
+      "eligible": 0,
+      "due": 0,
+      "shown": 0,
+      "excluded": {
+        "no_strategy": 1
+      },
+      "gated": 0
+    },
+    "plans": {
+      "inventory": 0,
+      "in_scope": 0,
+      "eligible": 0,
+      "due": 0,
+      "shown": 0,
+      "excluded": {},
+      "gated": 0
+    },
+    "items": {
+      "inventory": 18,
+      "in_scope": 13,
+      "eligible": 10,
+      "due": 3,
+      "shown": 0,
+      "excluded": {
+        "test": 5,
+        "low_value_kind": 1,
+        "no_strategy": 1,
+        "small_function": 1
+      },
+      "gated": 0
+    }
+  },
+  "metrics": [
+    {
+      "file_path": "src/duty-export.js",
+      "score": 7.03,
+      "max_ccn": 10,
+      "max_nesting": 1,
+      "nloc": 181,
+      "has_test_file": false,
+      "line_coverage_pct": null,
+      "branch_coverage_pct": null,
+      "duplication_pct": null,
+      "history": "short"
+    }
+  ],
+  "findings": [
+    {
+      "biomarker_type": "untested_complexity",
+      "severity": "medium",
+      "file_path": "src/duty-export.js",
+      "function_name": "saveDutyReport",
+      "health_impact": 0.0,
+      "details": {
+        "crap": 110.0,
+        "ccn": 10,
+        "coverage_basis": "estimated",
+        "action": "add_tests",
+        "coverage_tier": "none",
+        "symbol_line": 170
+      },
+      "reason": "saveDutyReport has CRAP 110 (complexity 10, estimated, no test found reaching it)"
+    },
+    {
+      "biomarker_type": "untested_complexity",
+      "severity": "medium",
+      "file_path": "src/duty-export.js",
+      "function_name": "buildExcel",
+      "health_impact": 0.0,
+      "details": {
+        "crap": 42.0,
+        "ccn": 6,
+        "coverage_basis": "estimated",
+        "action": "add_tests",
+        "coverage_tier": "none",
+        "symbol_line": 36
+      },
+      "reason": "buildExcel has CRAP 42 (complexity 6, estimated, no test found reaching it)"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "critical",
+      "file_path": "src/duty-export.js",
+      "function_name": "saveDutyReport",
+      "health_impact": 1.898,
+      "details": {
+        "operator_count": 6,
+        "enclosing_construct": "if",
+        "dispatch_share": 0.0,
+        "symbol_line": 170
+      },
+      "reason": "if condition combines 6 boolean operators"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "medium",
+      "file_path": "src/duty-export.js",
+      "function_name": "saveDutyReport",
+      "health_impact": 0.61,
+      "details": {
+        "ccn": 10,
+        "cognitive": 9,
+        "nloc": 25,
+        "dispatch_share": 0.0,
+        "symbol_line": 170,
+        "deepest_block": {
+          "start": 172,
+          "end": 173
+        }
+      },
+      "reason": "saveDutyReport has cyclomatic complexity 10"
+    },
+    {
+      "biomarker_type": "large_method",
+      "severity": "low",
+      "file_path": "src/duty-export.js",
+      "function_name": "buildExcel",
+      "health_impact": 0.33,
+      "details": {
+        "nloc": 62,
+        "ccn": 6,
+        "span": 67,
+        "dispatch_share": 0.0,
+        "symbol_line": 36,
+        "deepest_block": {
+          "start": 47,
+          "end": 47
+        }
+      },
+      "reason": "buildExcel is 62 lines of code (67 with blanks and comments)"
+    },
+    {
+      "biomarker_type": "primitive_obsession",
+      "severity": "low",
+      "file_path": "src/duty-export.js",
+      "function_name": "banner",
+      "health_impact": 0.132,
+      "details": {
+        "param_count": 5,
+        "typed_param_count": 0,
+        "primitive_param_count": 0,
+        "bound_param_count": 0,
+        "keyword_only_param_count": 0,
+        "symbol_line": 49
+      },
+      "reason": "long parameter list: banner takes 5 parameters"
+    }
+  ]
+}

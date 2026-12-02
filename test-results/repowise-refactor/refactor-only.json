@@ -1,0 +1,242 @@
+{
+  "revspec": "bce5d6244ebeaf308fe4baf1b7587def1ba80cdc..d2294361a6123027a9721ab1682e40868012e6dc",
+  "analyzer_version": 44,
+  "status": "available",
+  "explanation": "Compared 8 changed files on both sides.",
+  "scope": {
+    "changed": 8,
+    "eligible": 8,
+    "analyzed": 8,
+    "skipped": 0,
+    "failed": 0
+  },
+  "skipped": {},
+  "findings_basis": "Structure only: findings from the code's shape at both revisions of the changed files. Git history, coverage and file scores never decide this gate.",
+  "findings": [
+    {
+      "source": "health",
+      "rule": "error_handling",
+      "level": "warning",
+      "file_path": "android/app/src/main/java/ru/navigator/dc/DutyPeerService.java",
+      "line_number": 277,
+      "symbol": null,
+      "message": "caught exception is swallowed without any handling (introduced, low)",
+      "fingerprint": "finding_cad90986158d3f3b30f6",
+      "change_kind": "introduced",
+      "severity": "low",
+      "dimension": "maintainability",
+      "attribution_basis": "added_lines"
+    },
+    {
+      "source": "health",
+      "rule": "complex_method",
+      "level": "warning",
+      "file_path": "android/app/src/main/java/ru/navigator/dc/DutyPeerService.java",
+      "line_number": 430,
+      "symbol": "exchangeHello",
+      "message": "exchangeHello has cyclomatic complexity 9 (introduced, medium)",
+      "fingerprint": "finding_10b18ce834c444d3a55d",
+      "change_kind": "introduced",
+      "severity": "medium",
+      "dimension": "defect",
+      "attribution_basis": "added_lines"
+    },
+    {
+      "source": "health",
+      "rule": "primitive_obsession",
+      "level": "warning",
+      "file_path": "android/app/src/main/java/ru/navigator/dc/DutyPeerService.java",
+      "line_number": 430,
+      "symbol": "exchangeHello",
+      "message": "long parameter list: exchangeHello takes 5 parameters, 3 of 5 typed ones scalars or strings (introduced, low)",
+      "fingerprint": "finding_591a03c2e8afd49dd449",
+      "change_kind": "introduced",
+      "severity": "low",
+      "dimension": "maintainability",
+      "attribution_basis": "added_lines"
+    },
+    {
+      "source": "health",
+      "rule": "complex_method",
+      "level": "warning",
+      "file_path": "electron/peer-sync.cjs",
+      "line_number": 298,
+      "symbol": "acceptHello",
+      "message": "acceptHello has cyclomatic complexity 11 (introduced, medium)",
+      "fingerprint": "finding_32ff94f74f4a56b96f89",
+      "change_kind": "introduced",
+      "severity": "medium",
+      "dimension": "defect",
+      "attribution_basis": "added_lines"
+    },
+    {
+      "source": "health",
+      "rule": "complex_method",
+      "level": "warning",
+      "file_path": "electron/peer-sync.cjs",
+      "line_number": 376,
+      "symbol": "receiveBeacon",
+      "message": "receiveBeacon has cyclomatic complexity 11 (introduced, medium)",
+      "fingerprint": "finding_50236aabf61efdeb09d4",
+      "change_kind": "introduced",
+      "severity": "medium",
+      "dimension": "defect",
+      "attribution_basis": "added_lines"
+    },
+    {
+      "source": "health",
+      "rule": "complex_method",
+      "level": "warning",
+      "file_path": "public/duty-replica.js",
+      "line_number": 36,
+      "symbol": "validEmployeeValue",
+      "message": "validEmployeeValue has cyclomatic complexity 9 (introduced, medium)",
+      "fingerprint": "finding_67cbc8392ab18d3caf49",
+      "change_kind": "introduced",
+      "severity": "medium",
+      "dimension": "defect",
+      "attribution_basis": "added_lines"
+    },
+    {
+      "source": "health",
+      "rule": "complex_method",
+      "level": "warning",
+      "file_path": "public/duty-replica.js",
+      "line_number": 235,
+      "symbol": "updateRosterChanges",
+      "message": "updateRosterChanges has cyclomatic complexity 10 (introduced, medium)",
+      "fingerprint": "finding_e0d6dfe1015f29ffddbf",
+      "change_kind": "introduced",
+      "severity": "medium",
+      "dimension": "defect",
+      "attribution_basis": "added_lines"
+    },
+    {
+      "source": "health",
+      "rule": "complex_method",
+      "level": "warning",
+      "file_path": "src/components/DutySection.jsx",
+      "line_number": 21,
+      "symbol": "useDutyFrame",
+      "message": "useDutyFrame has cyclomatic complexity 10 (introduced, medium)",
+      "fingerprint": "finding_d9516a1fc77bc76d620c",
+      "change_kind": "introduced",
+      "severity": "medium",
+      "dimension": "defect",
+      "attribution_basis": "added_lines"
+    },
+    {
+      "source": "health",
+      "rule": "large_method",
+      "level": "warning",
+      "file_path": "src/components/DutySection.jsx",
+      "line_number": 21,
+      "symbol": "useDutyFrame",
+      "message": "useDutyFrame is 66 lines of code (74 with blanks and comments) (introduced, low)",
+      "fingerprint": "finding_5b3d7240a8990278bfde",
+      "change_kind": "introduced",
+      "severity": "low",
+      "dimension": "defect",
+      "attribution_basis": "added_lines"
+    },
+    {
+      "source": "health",
+      "rule": "complex_method",
+      "level": "warning",
+      "file_path": "src/components/DutySync.jsx",
+      "line_number": 263,
+      "symbol": "PairingControls",
+      "message": "PairingControls has cyclomatic complexity 10 (introduced, medium)",
+      "fingerprint": "finding_74fe25a8f1bdab5f2aba",
+      "change_kind": "introduced",
+      "severity": "medium",
+      "dimension": "defect",
+      "attribution_basis": "added_lines"
+    }
+  ],
+  "gate": {
+    "passed": true,
+    "verdict": "warn",
+    "fail_on": "introduced",
+    "fail_at": "high",
+    "failing_count": 0,
+    "warning_count": 10,
+    "note_count": 0,
+    "failing": [],
+    "notes": []
+  },
+  "files": [
+    {
+      "path": "electron/peer-sync.cjs",
+      "base_score": 2.33,
+      "head_score": 6.29,
+      "base_structure": 7.67,
+      "head_structure": 3.71,
+      "nloc_base": 460,
+      "nloc_head": 493
+    },
+    {
+      "path": "android/app/src/main/java/ru/navigator/dc/DutyPeerService.java",
+      "base_score": 2.92,
+      "head_score": 6.31,
+      "base_structure": 7.08,
+      "head_structure": 3.69,
+      "nloc_base": 645,
+      "nloc_head": 672
+    },
+    {
+      "path": "src/components/DutySync.jsx",
+      "base_score": 7.05,
+      "head_score": 9.23,
+      "base_structure": 2.95,
+      "head_structure": 0.77,
+      "nloc_base": 268,
+      "nloc_head": 361
+    },
+    {
+      "path": "public/duty-replica.js",
+      "base_score": 4.98,
+      "head_score": 6.81,
+      "base_structure": 5.02,
+      "head_structure": 3.19,
+      "nloc_base": 249,
+      "nloc_head": 266
+    },
+    {
+      "path": "src/duty-export.js",
+      "base_score": 7.03,
+      "head_score": 8.81,
+      "base_structure": 2.97,
+      "head_structure": 1.19,
+      "nloc_base": 181,
+      "nloc_head": 182
+    },
+    {
+      "path": "android/app/src/main/java/ru/navigator/dc/DutyDiscovery.java",
+      "base_score": 8.44,
+      "head_score": 9.86,
+      "base_structure": 1.56,
+      "head_structure": 0.14,
+      "nloc_base": 77,
+      "nloc_head": 82
+    },
+    {
+      "path": "android/app/src/main/java/ru/navigator/dc/DutySyncWire.java",
+      "base_score": 8.75,
+      "head_score": 10.0,
+      "base_structure": 1.25,
+      "head_structure": 0.0,
+      "nloc_base": 252,
+      "nloc_head": 259
+    },
+    {
+      "path": "src/components/DutySection.jsx",
+      "base_score": 8.3,
+      "head_score": 9.15,
+      "base_structure": 1.7,
+      "head_structure": 0.85,
+      "nloc_base": 103,
+      "nloc_head": 117
+    }
+  ]
+}

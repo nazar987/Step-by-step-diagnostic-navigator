@@ -1,0 +1,308 @@
+{
+  "kpis": {
+    "hotspot_health": 6.0,
+    "average_health": 7.67,
+    "worst_performer_path": "electron/peer-sync.cjs",
+    "worst_performer_score": 2.34,
+    "worst_test_path": "tests/desktop-smoke.cjs",
+    "worst_test_score": 9.64,
+    "file_count": 39,
+    "maintainability_average": 7.88,
+    "maintainability_hotspot": 7.75,
+    "performance_average": 9.98,
+    "performance_hotspot": 10.0,
+    "structure_average": 2.17,
+    "history_average": 0.15,
+    "structure_hotspot": 2.91,
+    "history_hotspot": 1.1,
+    "production_average": 6.42,
+    "production_file_count": 20,
+    "unanalysed_file_count": 0,
+    "analysed_share": 1.0
+  },
+  "analyzer_version": 44,
+  "scope": "all",
+  "counts": "everything",
+  "queue_counts": {
+    "findings": {
+      "inventory": 61,
+      "in_scope": 51,
+      "eligible": 10,
+      "due": 3,
+      "shown": 0,
+      "excluded": {
+        "not_file_lead": 16,
+        "low_value_kind": 9,
+        "small_function": 9,
+        "moderate_quiet": 7,
+        "test": 2
+      },
+      "gated": 8
+    },
+    "causes": {
+      "inventory": 1,
+      "in_scope": 1,
+      "eligible": 0,
+      "due": 0,
+      "shown": 0,
+      "excluded": {
+        "no_strategy": 1
+      },
+      "gated": 0
+    },
+    "plans": {
+      "inventory": 0,
+      "in_scope": 0,
+      "eligible": 0,
+      "due": 0,
+      "shown": 0,
+      "excluded": {},
+      "gated": 0
+    },
+    "items": {
+      "inventory": 18,
+      "in_scope": 13,
+      "eligible": 10,
+      "due": 3,
+      "shown": 0,
+      "excluded": {
+        "test": 5,
+        "low_value_kind": 1,
+        "no_strategy": 1,
+        "small_function": 1
+      },
+      "gated": 0
+    }
+  },
+  "metrics": [
+    {
+      "file_path": "public/duty-replica.js",
+      "score": 5.22,
+      "max_ccn": 18,
+      "max_nesting": 3,
+      "nloc": 226,
+      "has_test_file": true,
+      "line_coverage_pct": null,
+      "branch_coverage_pct": null,
+      "duplication_pct": null,
+      "history": "short"
+    }
+  ],
+  "findings": [
+    {
+      "biomarker_type": "untested_complexity",
+      "severity": "medium",
+      "file_path": "public/duty-replica.js",
+      "function_name": "flatten",
+      "health_impact": 0.0,
+      "details": {
+        "crap": 88.0,
+        "ccn": 18,
+        "coverage_basis": "estimated",
+        "action": "add_tests",
+        "coverage_tier": "reached",
+        "symbol_line": 106
+      },
+      "reason": "flatten has CRAP 88 (complexity 18, estimated, tests reach it)"
+    },
+    {
+      "biomarker_type": "untested_complexity",
+      "severity": "medium",
+      "file_path": "public/duty-replica.js",
+      "function_name": "validateValue",
+      "health_impact": 0.0,
+      "details": {
+        "crap": 56.3,
+        "ccn": 14,
+        "coverage_basis": "estimated",
+        "action": "add_tests",
+        "coverage_tier": "reached",
+        "symbol_line": 32
+      },
+      "reason": "validateValue has CRAP 56 (complexity 14, estimated, tests reach it)"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "high",
+      "file_path": "public/duty-replica.js",
+      "function_name": "flatten",
+      "health_impact": 0.712,
+      "details": {
+        "ccn": 18,
+        "cognitive": 25,
+        "nloc": 25,
+        "dispatch_share": 0.0,
+        "symbol_line": 106,
+        "deepest_block": {
+          "start": 115,
+          "end": 120
+        }
+      },
+      "reason": "flatten has cyclomatic complexity 18"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "high",
+      "file_path": "public/duty-replica.js",
+      "function_name": "edit",
+      "health_impact": 0.686,
+      "details": {
+        "ccn": 15,
+        "cognitive": 18,
+        "nloc": 29,
+        "dispatch_share": 0.0,
+        "symbol_line": 190,
+        "deepest_block": {
+          "start": 201,
+          "end": 204
+        }
+      },
+      "reason": "edit has cyclomatic complexity 15"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "medium",
+      "file_path": "public/duty-replica.js",
+      "function_name": "view",
+      "health_impact": 0.566,
+      "details": {
+        "ccn": 11,
+        "cognitive": 18,
+        "nloc": 35,
+        "dispatch_share": 0.0,
+        "symbol_line": 143,
+        "deepest_block": {
+          "start": 157,
+          "end": 161
+        }
+      },
+      "reason": "view has cyclomatic complexity 11"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "medium",
+      "file_path": "public/duty-replica.js",
+      "function_name": "edit",
+      "health_impact": 0.564,
+      "details": {
+        "operator_count": 4,
+        "enclosing_construct": "if",
+        "dispatch_share": 0.0,
+        "symbol_line": 190
+      },
+      "reason": "if condition combines 4 boolean operators"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "medium",
+      "file_path": "public/duty-replica.js",
+      "function_name": "restore",
+      "health_impact": 0.513,
+      "details": {
+        "operator_count": 4,
+        "enclosing_construct": "if",
+        "dispatch_share": 0.0,
+        "symbol_line": 86
+      },
+      "reason": "if condition combines 4 boolean operators"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "medium",
+      "file_path": "public/duty-replica.js",
+      "function_name": "validateValue",
+      "health_impact": 0.513,
+      "details": {
+        "operator_count": 4,
+        "enclosing_construct": "if",
+        "dispatch_share": 0.0,
+        "symbol_line": 32
+      },
+      "reason": "if condition combines 4 boolean operators"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "medium",
+      "file_path": "public/duty-replica.js",
+      "function_name": "restore",
+      "health_impact": 0.364,
+      "details": {
+        "ccn": 11,
+        "cognitive": 12,
+        "nloc": 19,
+        "dispatch_share": 0.0,
+        "symbol_line": 86,
+        "deepest_block": {
+          "start": 92,
+          "end": 102
+        }
+      },
+      "reason": "restore has cyclomatic complexity 11"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "medium",
+      "file_path": "public/duty-replica.js",
+      "function_name": "validateValue",
+      "health_impact": 0.364,
+      "details": {
+        "ccn": 14,
+        "cognitive": 17,
+        "nloc": 13,
+        "dispatch_share": 0.0,
+        "symbol_line": 32,
+        "deepest_block": {
+          "start": 34,
+          "end": 42
+        }
+      },
+      "reason": "validateValue has cyclomatic complexity 14"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "low",
+      "file_path": "public/duty-replica.js",
+      "function_name": "flatten",
+      "health_impact": 0.251,
+      "details": {
+        "operator_count": 3,
+        "enclosing_construct": "if",
+        "dispatch_share": 0.0,
+        "symbol_line": 106
+      },
+      "reason": "if condition combines 3 boolean operators"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "low",
+      "file_path": "public/duty-replica.js",
+      "function_name": "flatten",
+      "health_impact": 0.251,
+      "details": {
+        "operator_count": 3,
+        "enclosing_construct": "if",
+        "dispatch_share": 0.0,
+        "symbol_line": 106
+      },
+      "reason": "if condition combines 3 boolean operators"
+    },
+    {
+      "biomarker_type": "repeated_nesting",
+      "severity": "low",
+      "file_path": "public/duty-replica.js",
+      "function_name": "edit",
+      "health_impact": 0.0,
+      "details": {
+        "bumps": 3,
+        "ccn": 15,
+        "max_nesting": 2,
+        "symbol_line": 190,
+        "deepest_block": {
+          "start": 201,
+          "end": 204
+        }
+      },
+      "reason": "edit has 3 nested blocks at the same level"
+    }
+  ]
+}

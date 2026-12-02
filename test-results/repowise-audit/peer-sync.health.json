@@ -1,0 +1,500 @@
+{
+  "kpis": {
+    "hotspot_health": 6.0,
+    "average_health": 7.16,
+    "worst_performer_path": "electron/peer-sync.cjs",
+    "worst_performer_score": 2.33,
+    "worst_test_path": "tests/desktop-smoke.cjs",
+    "worst_test_score": 9.64,
+    "file_count": 44,
+    "maintainability_average": 7.38,
+    "maintainability_hotspot": 7.75,
+    "performance_average": 9.99,
+    "performance_hotspot": 10.0,
+    "structure_average": 2.73,
+    "history_average": 0.11,
+    "structure_hotspot": 2.91,
+    "history_hotspot": 1.1,
+    "production_average": 6.03,
+    "production_file_count": 25,
+    "unanalysed_file_count": 0,
+    "analysed_share": 1.0
+  },
+  "analyzer_version": 44,
+  "scope": "all",
+  "counts": "everything",
+  "queue_counts": {
+    "findings": {
+      "inventory": 86,
+      "in_scope": 76,
+      "eligible": 13,
+      "due": 3,
+      "shown": 0,
+      "excluded": {
+        "not_file_lead": 38,
+        "small_function": 16,
+        "low_value_kind": 9,
+        "test": 2
+      },
+      "gated": 8
+    },
+    "causes": {
+      "inventory": 1,
+      "in_scope": 1,
+      "eligible": 0,
+      "due": 0,
+      "shown": 0,
+      "excluded": {
+        "no_strategy": 1
+      },
+      "gated": 0
+    },
+    "plans": {
+      "inventory": 1,
+      "in_scope": 1,
+      "eligible": 0,
+      "due": 0,
+      "shown": 0,
+      "excluded": {
+        "below_min_worth": 1
+      },
+      "gated": 0
+    },
+    "items": {
+      "inventory": 22,
+      "in_scope": 17,
+      "eligible": 13,
+      "due": 3,
+      "shown": 0,
+      "excluded": {
+        "test": 5,
+        "below_min_worth": 1,
+        "low_value_kind": 1,
+        "no_strategy": 1,
+        "small_function": 1
+      },
+      "gated": 0
+    }
+  },
+  "metrics": [
+    {
+      "file_path": "electron/peer-sync.cjs",
+      "score": 2.33,
+      "max_ccn": 30,
+      "max_nesting": 3,
+      "nloc": 460,
+      "has_test_file": true,
+      "line_coverage_pct": null,
+      "branch_coverage_pct": null,
+      "duplication_pct": null,
+      "history": "short"
+    }
+  ],
+  "findings": [
+    {
+      "biomarker_type": "hot_path_sync_io",
+      "severity": "low",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "persist",
+      "health_impact": 0.0,
+      "details": {
+        "boundary_kind": "filesystem",
+        "callers": 2,
+        "symbol_line": 165,
+        "role_owner": "electron/peer-sync.cjs::createPeerSync",
+        "execution_role": "unknown",
+        "opportunity_id": "perf3_429afec866fcd95f191f"
+      },
+      "reason": "a blocking filesystem call in a function called from 2 places, at least as many callers as 80% of called functions in this repo; every call through it waits for the I/O"
+    },
+    {
+      "biomarker_type": "untested_complexity",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "start",
+      "health_impact": 0.0,
+      "details": {
+        "crap": 56.3,
+        "ccn": 14,
+        "coverage_basis": "estimated",
+        "action": "add_tests",
+        "coverage_tier": "reached",
+        "symbol_line": 393
+      },
+      "reason": "start has CRAP 56 (complexity 14, estimated, tests reach it)"
+    },
+    {
+      "biomarker_type": "untested_complexity",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "discover",
+      "health_impact": 0.0,
+      "details": {
+        "crap": 71.3,
+        "ccn": 16,
+        "coverage_basis": "estimated",
+        "action": "add_tests",
+        "coverage_tier": "reached",
+        "symbol_line": 336
+      },
+      "reason": "discover has CRAP 71 (complexity 16, estimated, tests reach it)"
+    },
+    {
+      "biomarker_type": "untested_complexity",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "attach",
+      "health_impact": 0.0,
+      "details": {
+        "crap": 224.4,
+        "ccn": 30,
+        "coverage_basis": "estimated",
+        "action": "refactor",
+        "coverage_tier": "reached",
+        "symbol_line": 257
+      },
+      "reason": "attach has CRAP 224 (complexity 30, estimated, tests reach it); full coverage would not bring it under 30, so simplify it"
+    },
+    {
+      "biomarker_type": "untested_complexity",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "receiveDocument",
+      "health_impact": 0.0,
+      "details": {
+        "crap": 43.1,
+        "ccn": 12,
+        "coverage_basis": "estimated",
+        "action": "add_tests",
+        "coverage_tier": "reached",
+        "symbol_line": 225
+      },
+      "reason": "receiveDocument has CRAP 43 (complexity 12, estimated, tests reach it)"
+    },
+    {
+      "biomarker_type": "untested_complexity",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "getStatus",
+      "health_impact": 0.0,
+      "details": {
+        "crap": 56.3,
+        "ccn": 14,
+        "coverage_basis": "estimated",
+        "action": "add_tests",
+        "coverage_tier": "reached",
+        "symbol_line": 192
+      },
+      "reason": "getStatus has CRAP 56 (complexity 14, estimated, tests reach it)"
+    },
+    {
+      "biomarker_type": "untested_complexity",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "loadSettings",
+      "health_impact": 0.0,
+      "details": {
+        "crap": 43.1,
+        "ccn": 12,
+        "coverage_basis": "estimated",
+        "action": "add_tests",
+        "coverage_tier": "reached",
+        "symbol_line": 85
+      },
+      "reason": "loadSettings has CRAP 43 (complexity 12, estimated, tests reach it)"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "critical",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "attach",
+      "health_impact": 1.24,
+      "details": {
+        "operator_count": 7,
+        "enclosing_construct": "if",
+        "dispatch_share": 0.0,
+        "symbol_line": 257
+      },
+      "reason": "if condition combines 7 boolean operators"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "high",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "start",
+      "health_impact": 0.893,
+      "details": {
+        "operator_count": 5,
+        "enclosing_construct": "if",
+        "dispatch_share": 0.0,
+        "symbol_line": 393
+      },
+      "reason": "if condition combines 5 boolean operators"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "critical",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "attach",
+      "health_impact": 0.879,
+      "details": {
+        "ccn": 30,
+        "cognitive": 34,
+        "nloc": 60,
+        "dispatch_share": 0.0,
+        "symbol_line": 257,
+        "deepest_block": {
+          "start": 299,
+          "end": 303
+        }
+      },
+      "reason": "attach has cyclomatic complexity 30"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "high",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "discover",
+      "health_impact": 0.775,
+      "details": {
+        "operator_count": 5,
+        "enclosing_construct": "if",
+        "dispatch_share": 0.0,
+        "symbol_line": 336
+      },
+      "reason": "if condition combines 5 boolean operators"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "high",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "discover",
+      "health_impact": 0.458,
+      "details": {
+        "ccn": 16,
+        "cognitive": 15,
+        "nloc": 30,
+        "dispatch_share": 0.0,
+        "symbol_line": 336,
+        "deepest_block": {
+          "start": 341,
+          "end": 341
+        }
+      },
+      "reason": "discover has cyclomatic complexity 16"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "receiveDocument",
+      "health_impact": 0.416,
+      "details": {
+        "ccn": 12,
+        "cognitive": 16,
+        "nloc": 31,
+        "dispatch_share": 0.0,
+        "symbol_line": 225,
+        "deepest_block": {
+          "start": 234,
+          "end": 237
+        }
+      },
+      "reason": "receiveDocument has cyclomatic complexity 12"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "getStatus",
+      "health_impact": 0.416,
+      "details": {
+        "ccn": 14,
+        "cognitive": 13,
+        "nloc": 15,
+        "dispatch_share": 0.0,
+        "symbol_line": 192,
+        "deepest_block": {
+          "start": 197,
+          "end": 197
+        }
+      },
+      "reason": "getStatus has cyclomatic complexity 14"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "readAddress",
+      "health_impact": 0.416,
+      "details": {
+        "ccn": 9,
+        "cognitive": 8,
+        "nloc": 10,
+        "dispatch_share": 0.0,
+        "symbol_line": 181,
+        "deepest_block": {
+          "start": 182,
+          "end": 182
+        }
+      },
+      "reason": "readAddress has cyclomatic complexity 9"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "loadSettings",
+      "health_impact": 0.416,
+      "details": {
+        "ccn": 12,
+        "cognitive": 12,
+        "nloc": 20,
+        "dispatch_share": 0.0,
+        "symbol_line": 85,
+        "deepest_block": {
+          "start": 100,
+          "end": 103
+        }
+      },
+      "reason": "loadSettings has cyclomatic complexity 12"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "dial",
+      "health_impact": 0.316,
+      "details": {
+        "ccn": 9,
+        "cognitive": 8,
+        "nloc": 16,
+        "dispatch_share": 0.0,
+        "symbol_line": 319,
+        "deepest_block": {
+          "start": 320,
+          "end": 320
+        }
+      },
+      "reason": "dial has cyclomatic complexity 9"
+    },
+    {
+      "biomarker_type": "complex_method",
+      "severity": "medium",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "start",
+      "health_impact": 0.308,
+      "details": {
+        "ccn": 14,
+        "cognitive": 13,
+        "nloc": 38,
+        "dispatch_share": 0.0,
+        "symbol_line": 393,
+        "deepest_block": {
+          "start": 394,
+          "end": 394
+        }
+      },
+      "reason": "start has cyclomatic complexity 14"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "low",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "sendLatest",
+      "health_impact": 0.302,
+      "details": {
+        "operator_count": 3,
+        "enclosing_construct": "if",
+        "dispatch_share": 0.0,
+        "symbol_line": 218
+      },
+      "reason": "if condition combines 3 boolean operators"
+    },
+    {
+      "biomarker_type": "complex_conditional",
+      "severity": "low",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "dial",
+      "health_impact": 0.229,
+      "details": {
+        "operator_count": 3,
+        "enclosing_construct": "if",
+        "dispatch_share": 0.0,
+        "symbol_line": 319
+      },
+      "reason": "if condition combines 3 boolean operators"
+    },
+    {
+      "biomarker_type": "error_handling",
+      "severity": "low",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": null,
+      "health_impact": 0.124,
+      "details": {
+        "kind": "swallowed_catch",
+        "symbol_line": 432,
+        "symbol": "stop"
+      },
+      "reason": "caught exception is swallowed without any handling"
+    },
+    {
+      "biomarker_type": "error_handling",
+      "severity": "low",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": null,
+      "health_impact": 0.124,
+      "details": {
+        "kind": "swallowed_catch",
+        "symbol_line": 336,
+        "symbol": "discover"
+      },
+      "reason": "caught exception is swallowed without any handling"
+    },
+    {
+      "biomarker_type": "error_handling",
+      "severity": "low",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": null,
+      "health_impact": 0.124,
+      "details": {
+        "kind": "swallowed_catch",
+        "symbol_line": 336,
+        "symbol": "discover"
+      },
+      "reason": "caught exception is swallowed without any handling"
+    },
+    {
+      "biomarker_type": "error_handling",
+      "severity": "low",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": null,
+      "health_impact": 0.124,
+      "details": {
+        "kind": "swallowed_catch",
+        "symbol_line": 336,
+        "symbol": "discover"
+      },
+      "reason": "caught exception is swallowed without any handling"
+    },
+    {
+      "biomarker_type": "large_method",
+      "severity": "low",
+      "file_path": "electron/peer-sync.cjs",
+      "function_name": "attach",
+      "health_impact": 0.114,
+      "details": {
+        "nloc": 60,
+        "ccn": 30,
+        "span": 61,
+        "dispatch_share": 0.0,
+        "symbol_line": 257,
+        "deepest_block": {
+          "start": 299,
+          "end": 303
+        }
+      },
+      "reason": "attach is 60 lines of code (61 with blanks and comments)"
+    }
+  ]
+}
