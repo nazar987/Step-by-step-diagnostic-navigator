@@ -14,14 +14,35 @@ async function openSchedule(page) {
   return schedule;
 }
 
-test('Selected schedule exports styled XLSX and a PDF with the selected period', async ({ page }) => {
+test('Selected schedule can export styled XLSX and PDF repeatedly', async ({ page }) => {
   const schedule = await openSchedule(page);
+  const contacts = {
+    'Населённый пункт': 'Тестовый город',
+    'Улица': 'ул. Примерная',
+    'Дом, квартира': 'дом 7, кв. 8',
+    'Мобильный телефон': '0001234567',
+    'Ж. д. / городской телефон': '02-03-04',
+  };
+  await schedule.getByRole('button', { name: 'Сотрудник 1', exact: true }).click();
+  const employee = schedule.getByRole('dialog', { name: 'Данные сотрудника' });
+  for (const [label, value] of Object.entries(contacts)) {
+    await employee.getByLabel(label, { exact: true }).fill(value);
+  }
+  await employee.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await schedule.getByRole('button', { name: 'Добавить сотрудника', exact: true }).click();
+  const newEmployee = schedule.getByRole('dialog', { name: 'Новый сотрудник' });
+  await newEmployee.getByLabel('ФИО', { exact: true }).fill('Сотрудник без смен');
+  await newEmployee.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await schedule.getByRole('button', { name: 'Данные', exact: true }).click();
 
-  const xlsxEvent = page.waitForEvent('download', { timeout: 15000 });
-  await schedule.getByRole('button', { name: 'Скачать Excel' }).click();
-  const xlsx = await xlsxEvent;
-  expect(xlsx.suggestedFilename()).toBe('dc-duty-2026-12.xlsx');
+  async function download(format) {
+    const pending = page.waitForEvent('download', { timeout: 15000 });
+    await schedule.getByRole('button', { name: 'Скачать ' + format, exact: true }).click();
+    return pending;
+  }
+
+  const xlsx = await download('Excel');
+  expect(xlsx.suggestedFilename()).toBe('дежурство-02-12-2026_12-00-00.xlsx');
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(await xlsx.path());
   const sheet = workbook.getWorksheet('График дежурств');
@@ -32,18 +53,57 @@ test('Selected schedule exports styled XLSX and a PDF with the selected period',
   expect(sheet.getCell('E7').fill.fgColor.argb).toBe('FFD9EADD');
   expect(sheet.views[0]).toMatchObject({ state: 'frozen', xSplit: 2, ySplit: 6 });
   expect(sheet.pageSetup.orientation).toBe('landscape');
+  const rows = [];
+  sheet.eachRow(row => {
+    const values = [];
+    row.eachCell(cell => {
+      if (cell.master === cell) values.push(cell.value);
+    });
+    rows.push(values);
+  });
+  const titleIndex = rows.findIndex(row => row.includes('Контакты сотрудников'));
+  expect(titleIndex).toBeGreaterThan(0);
+  const contactRows = rows.slice(titleIndex + 1);
+  expect(contactRows[0]).toEqual(['ФИО', ...Object.keys(contacts)]);
+  expect(contactRows[1]).toEqual(['Сотрудник 1', ...Object.values(contacts)]);
+  expect(contactRows[3][0]).toBe('Сотрудник без смен');
 
-  const pdfEvent = page.waitForEvent('download', { timeout: 15000 });
-  await schedule.getByRole('button', { name: 'Скачать PDF' }).click();
-  const pdf = await pdfEvent;
-  expect(pdf.suggestedFilename()).toBe('dc-duty-2026-12.pdf');
+  const pdf = await download('PDF');
+  expect(pdf.suggestedFilename()).toBe('дежурство-02-12-2026_12-00-00.pdf');
   const pdfBytes = await readFile(await pdf.path());
   expect(pdfBytes.toString('ascii', 0, 5)).toBe('%PDF-');
   expect(pdfBytes.length).toBeGreaterThan(5000);
+  for (const suffix of [2, 3]) {
+    const repeatedXlsx = await download('Excel');
+    expect(repeatedXlsx.suggestedFilename()).toBe(`дежурство-02-12-2026_12-00-00-${suffix}.xlsx`);
+    const repeatedPdf = await download('PDF');
+    expect(repeatedPdf.suggestedFilename()).toBe(`дежурство-02-12-2026_12-00-00-${suffix}.pdf`);
+    expect(await repeatedXlsx.failure()).toBeNull();
+    expect(await repeatedPdf.failure()).toBeNull();
+  }
   if (process.env.DUTY_REPORT_PREVIEW) {
     await xlsx.saveAs(path.join(process.env.DUTY_REPORT_PREVIEW, xlsx.suggestedFilename()));
     await pdf.saveAs(path.join(process.env.DUTY_REPORT_PREVIEW, pdf.suggestedFilename()));
   }
+});
+
+test('The schedule frame can send a report without a precomputed filename', async ({ page }) => {
+  const schedule = await openSchedule(page);
+  const pending = page.waitForEvent('download', { timeout: 15000 });
+  await schedule.locator('body').evaluate(() => {
+    window.parent.postMessage({
+      channel: 'dc-duty-frame-v1',
+      type: 'report',
+      value: {
+        format: 'xlsx', year: 2026, month: 12, monthLabel: 'Декабрь 2026',
+        days: [{ number: 1, weekday: 'Вт', off: false }],
+        employees: [{ name: 'Сотрудник 1', marks: ['Х'] }],
+      },
+    }, window.location.origin);
+  });
+  const file = await pending;
+  expect(file.suggestedFilename()).toBe('дежурство-02-12-2026_12-00-00.xlsx');
+  expect(await file.failure()).toBeNull();
 });
 
 async function setupDevice(browser) {

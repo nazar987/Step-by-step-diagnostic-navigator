@@ -1,6 +1,15 @@
 const site = 'Участок ДЦ Сонково — Пола';
 const legend = 'Х — дежурство  ·  В — выходной  ·  О — очередной отпуск  ·  У — учебный отпуск  ·  б/с — отпуск без содержания';
 const calendarLegend = 'Бежевый фон — выходной по календарю  ·  Дежурство с 08:00 до 08:00 следующих суток';
+const contactsTitle = 'Контакты сотрудников';
+const contactColumns = [
+  ['name', 'ФИО'],
+  ['locality', 'Населённый пункт'],
+  ['street', 'Улица'],
+  ['address', 'Дом, квартира'],
+  ['mobile', 'Мобильный телефон'],
+  ['phone', 'Ж. д. / городской телефон'],
+];
 const palette = {
   ink: '20342B', dark: '173F32', muted: '54665B', line: 'DCE5DD', header: 'ECF2EA',
   white: 'FFFFFF', alternate: 'F7F9F4', weekend: 'F8F0DF', weekendInk: '74592C',
@@ -41,7 +50,7 @@ async function buildExcel(report) {
     views: [{ state: 'frozen', xSplit: 2, ySplit: 6, showGridLines: false }],
     pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '5:6' },
   });
-  const lastColumn = report.days.length + 2;
+  const lastColumn = Math.max(report.days.length, 28) + 2;
   sheet.getColumn(1).width = 2;
   sheet.getColumn(2).width = 32;
   for (let column = 3; column <= lastColumn; column++) sheet.getColumn(column).width = 4.7;
@@ -97,8 +106,93 @@ async function buildExcel(report) {
   banner(legendRow, legend, palette.header, palette.ink, { wrapText: true });
   sheet.getRow(legendRow + 1).height = 21;
   banner(legendRow + 1, calendarLegend, palette.white, palette.muted, { wrapText: true });
-  sheet.pageSetup.printArea = 'B2:' + sheet.getCell(legendRow + 1, lastColumn).address;
+  const contactsRow = legendRow + 3;
+  sheet.getRow(contactsRow).height = 24;
+  banner(contactsRow, contactsTitle, palette.dark, palette.white, { bold: true, size: 12 });
+
+  // The contacts reuse the name column and groups of day columns.
+  const contactStarts = [2, 3, 7, 12, 17, 24, lastColumn + 1];
+  const headerRow = contactsRow + 1;
+  sheet.getRow(headerRow).height = 31;
+  const contacts = contactColumns.map(([key, label], index) => {
+    const first = contactStarts[index];
+    const last = contactStarts[index + 1] - 1;
+    let width = 0;
+    for (let column = first; column <= last; column++) width += sheet.getColumn(column).width;
+    return { key, label, first, last, characters: Math.floor(width * 0.72) };
+  });
+
+  function contactCell(row, { first, last }, value, fill, bold = false) {
+    if (first < last) sheet.mergeCells(row, first, row, last);
+    const cell = sheet.getCell(row, first);
+    cell.value = value;
+    styleCell(cell, fill, palette.ink, { horizontal: 'left', wrapText: true, bold });
+    return cell;
+  }
+
+  contacts.forEach(column => contactCell(headerRow, column, column.label, palette.header, true));
+  report.employees.forEach((employee, index) => {
+    const row = headerRow + index + 1;
+    const [fill] = colors('', null, index);
+    let lines = 1;
+    contacts.forEach(column => {
+      const { key, characters } = column;
+      const value = String(employee[key] ?? '');
+      const cell = contactCell(row, column, value, fill, key === 'name');
+      if (key === 'mobile' || key === 'phone') cell.numFmt = '@';
+      lines = Math.max(lines, Math.ceil(value.length / characters));
+    });
+    sheet.getRow(row).height = Math.max(23, lines * 14 + 5);
+  });
+  if (!report.employees.length) {
+    sheet.getRow(headerRow + 1).height = 23;
+    banner(headerRow + 1, 'Сотрудников нет', palette.alternate, palette.muted);
+  }
+
+  const lastRow = headerRow + Math.max(1, report.employees.length);
+  sheet.pageSetup.printArea = 'B2:' + sheet.getCell(lastRow, lastColumn).address;
   return new Blob([await workbook.xlsx.writeBuffer()], { type: mime.xlsx });
+}
+
+function buildPdfContacts(employees) {
+  const span = contactColumns.length;
+  const emptyCells = () => contactColumns.slice(1).map(() => '');
+  const body = [
+    [
+      { text: contactsTitle, colSpan: span, bold: true, fontSize: 11, color: '#' + palette.white, fillColor: '#' + palette.dark },
+      ...emptyCells(),
+    ],
+    contactColumns.map(([, label]) => ({ text: label, bold: true, fillColor: '#' + palette.header })),
+    ...employees.map((employee, index) => {
+      const fillColor = '#' + colors('', null, index)[0];
+      return contactColumns.map(([field]) => ({ text: employee[field] ?? '', bold: field === 'name', fillColor }));
+    }),
+  ];
+  if (!employees.length) {
+    body.push([{ text: 'Сотрудников нет', colSpan: span, color: '#' + palette.muted }, ...emptyCells()]);
+  }
+
+  return {
+    margin: [0, 14, 0, 0],
+    fontSize: 9,
+    table: {
+      headerRows: 2,
+      keepWithHeaderRows: 1,
+      dontBreakRows: true,
+      widths: ['22%', '14%', '15%', '16%', '17%', '16%'],
+      body,
+    },
+    layout: {
+      hLineWidth: () => 0.5,
+      vLineWidth: () => 0.5,
+      hLineColor: () => '#' + palette.line,
+      vLineColor: () => '#' + palette.line,
+      paddingLeft: () => 7,
+      paddingRight: () => 7,
+      paddingTop: () => 5,
+      paddingBottom: () => 5,
+    },
+  };
 }
 
 async function buildPdf(report) {
@@ -154,6 +248,7 @@ async function buildPdf(report) {
       },
       { text: legend, fontSize: 8, margin: [0, 12, 0, 4] },
       { text: calendarLegend, fontSize: 8, color: '#' + palette.muted },
+      buildPdfContacts(report.employees),
     ],
   }).getBlob();
 }
@@ -172,7 +267,7 @@ export async function saveDutyReport(report) {
   const validYear = Number.isInteger(year) && year >= 1900 && year <= 9999;
   const validMonth = Number.isInteger(month) && month >= 1 && month <= 12;
   if (!Object.hasOwn(mime, format) || !validYear || !validMonth) throw new Error('Invalid period or format');
-  const filename = 'dc-duty-' + year + '-' + String(month).padStart(2, '0') + '.' + format;
+  const filename = globalThis.nextDutyDownloadName(format);
   const blob = await (format === 'xlsx' ? buildExcel(report) : buildPdf(report));
   if (window.Capacitor?.getPlatform() === 'android') {
     try {

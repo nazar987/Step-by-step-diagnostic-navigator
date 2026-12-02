@@ -423,6 +423,7 @@
   <div class="sr-only" role="status" id="announcement"></div>
 
   <script src="./duty-replica.js"></script>
+  <script src="./duty-download-name.js"></script>
   <script>
     'use strict';
 
@@ -1035,9 +1036,9 @@
         const weekday = new Date(year, month, day).getDay();
         return { number: day, weekday: weekdays[weekday], off: Boolean(isDayOff(year, month, day, weekday)) };
       });
-      const employees = state.employees.map(employee => ({
-        name: employee.name,
-        marks: days.map(day => state.shifts[employee.id]?.[keyPrefix + pad(day.number)] || '')
+      const employees = state.employees.map(({ id, name, locality, street, address, mobile, phone }) => ({
+        name, locality, street, address, mobile, phone,
+        marks: days.map(day => state.shifts[id]?.[keyPrefix + pad(day.number)] || '')
       }));
       setReportBusy(true);
       byId('data-status').textContent = 'Готовим файл…';
@@ -1092,11 +1093,10 @@
       flushPendingReplica();
       refreshState();
       resetDataFeedback();
-      const now = new Date();
-      const filename = 'dc-duty-' + dateKey(now.getFullYear(), now.getMonth(), now.getDate()) + '.json';
       const android = getAndroidBridge();
       setReportBusy(true);
       try {
+        const filename = globalThis.nextDutyDownloadName('json');
         const snapshot = validateData(state);
         const checksum = await scheduleChecksum(snapshot);
         const contents = JSON.stringify(checksum ? { ...snapshot, checksum: checksum } : snapshot, null, 2);

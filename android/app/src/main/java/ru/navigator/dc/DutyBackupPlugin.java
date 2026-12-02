@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
 import org.json.JSONException;
 import org.json.JSONTokener;
 
@@ -23,12 +24,16 @@ import org.json.JSONTokener;
 public class DutyBackupPlugin extends Plugin {
     private static final int MAX_EXPORT_BYTES = 16 * 1024 * 1024;
     private static final int MAX_EXPORT_BASE64 = ((MAX_EXPORT_BYTES + 2) / 3) * 4;
+    private static final String EXPORT_STAMP = "(?:0[1-9]|[12][0-9]|3[01])-(?:0[1-9]|1[0-2])-[0-9]{4}_"
+        + "(?:[01][0-9]|2[0-3])-[0-5][0-9]-[0-5][0-9](?:-[1-9][0-9]{0,5})?";
+    private static final Pattern BACKUP_FILENAME = Pattern.compile("копия-" + EXPORT_STAMP + "\\.json");
+    private static final Pattern REPORT_FILENAME = Pattern.compile("дежурство-" + EXPORT_STAMP + "\\.(?:xlsx|pdf)");
     private final AtomicBoolean saving = new AtomicBoolean();
 
     @PluginMethod
     public void save(PluginCall call) {
         String filename = call.getString("filename");
-        if (filename == null || !filename.matches("dc-duty-[0-9]{4}-[0-9]{2}-[0-9]{2}\\.json")) {
+        if (filename == null || !BACKUP_FILENAME.matcher(filename).matches()) {
             call.reject("Invalid backup filename");
             return;
         }
@@ -38,7 +43,7 @@ public class DutyBackupPlugin extends Plugin {
     @PluginMethod
     public void saveExport(PluginCall call) {
         String filename = call.getString("filename");
-        if (filename == null || !filename.matches("dc-duty-(19[0-9]{2}|[2-9][0-9]{3})-(0[1-9]|1[0-2])\\.(xlsx|pdf)")) {
+        if (filename == null || !REPORT_FILENAME.matcher(filename).matches()) {
             call.reject("Invalid report filename");
             return;
         }

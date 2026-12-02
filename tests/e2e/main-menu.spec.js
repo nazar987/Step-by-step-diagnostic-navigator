@@ -94,10 +94,15 @@ test('Schedule edits survive reload and can be restored from a downloaded copy',
   await expect(assigned).toBeVisible();
 
   await data.click();
+  const downloadCopy = schedule.getByRole('button', { name: 'Скачать копию', exact: true });
   const downloadEvent = page.waitForEvent('download');
-  await schedule.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+  await downloadCopy.click();
   const download = await downloadEvent;
-  expect(download.suggestedFilename()).toBe('dc-duty-2026-12-02.json');
+  expect(download.suggestedFilename()).toBe('копия-02-12-2026_12-00-00.json');
+  const repeatEvent = page.waitForEvent('download');
+  await downloadCopy.click();
+  const repeated = await repeatEvent;
+  expect(repeated.suggestedFilename()).toBe('копия-02-12-2026_12-00-00-2.json');
   const savedBackup = JSON.parse(await readFile(await download.path(), 'utf8'));
   expect(savedBackup.checksum).toMatch(/^sha256:[a-f0-9]{64}$/);
   await schedule.getByRole('button', { name: 'Закрыть', exact: true }).click();
