@@ -47,7 +47,7 @@ async function buildExcel(report) {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'ДЦ Навигатор';
   const sheet = workbook.addWorksheet('График дежурств', {
-    views: [{ state: 'frozen', xSplit: 2, ySplit: 6, showGridLines: false }],
+    views: [{ state: 'frozen', ySplit: 6, showGridLines: false }],
     pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '5:6' },
   });
   const lastColumn = Math.max(report.days.length, 28) + 2;
@@ -149,8 +149,34 @@ async function buildExcel(report) {
     banner(headerRow + 1, 'Сотрудников нет', palette.alternate, palette.muted);
   }
 
-  const lastRow = headerRow + Math.max(1, report.employees.length);
-  sheet.pageSetup.printArea = 'B2:' + sheet.getCell(lastRow, lastColumn).address;
+  const lastContactRow = headerRow + Math.max(1, report.employees.length);
+  const signerHeadingRow = lastContactRow + 2;
+  const signatureRow = signerHeadingRow + 1;
+  const signatureLabelsRow = signatureRow + 1;
+  sheet.getRow(signerHeadingRow).height = 18;
+  sheet.getRow(signatureRow).height = 24;
+  sheet.getRow(signatureLabelsRow).height = 16;
+
+  const signerHeading = sheet.getCell(signerHeadingRow, 2);
+  signerHeading.value = 'Составил';
+  signerHeading.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF' + palette.dark } };
+  signerHeading.alignment = { vertical: 'middle' };
+  const signatureFields = [['Должность', 2, 10], ['Подпись', 12, 17], ['ФИО', 19, lastColumn]];
+  const signatureRule = { style: 'thin', color: { argb: 'FF' + palette.muted } };
+  for (const [label, first, last] of signatureFields) {
+    sheet.mergeCells(signatureRow, first, signatureRow, last);
+    const field = sheet.getCell(signatureRow, first);
+    field.border = { bottom: signatureRule };
+    field.alignment = { vertical: 'bottom', horizontal: 'left', wrapText: true };
+
+    sheet.mergeCells(signatureLabelsRow, first, signatureLabelsRow, last);
+    const caption = sheet.getCell(signatureLabelsRow, first);
+    caption.value = label;
+    caption.font = { name: 'Calibri', size: 9, color: { argb: 'FF' + palette.muted } };
+    caption.alignment = { vertical: 'middle', horizontal: 'center' };
+  }
+
+  sheet.pageSetup.printArea = 'B2:' + sheet.getCell(signatureLabelsRow, lastColumn).address;
   return new Blob([await workbook.xlsx.writeBuffer()], { type: mime.xlsx });
 }
 

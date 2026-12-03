@@ -74,7 +74,7 @@ test('Selected schedule can export styled XLSX and PDF repeatedly', async ({ pag
   expect(sheet.getCell('AG5').value).toBe(31);
   expect(sheet.getCell('E7').value).toBe('Х');
   expect(sheet.getCell('E7').fill.fgColor.argb).toBe('FFD9EADD');
-  expect(sheet.views[0]).toMatchObject({ state: 'frozen', xSplit: 2, ySplit: 6 });
+  expect(sheet.views[0]).toMatchObject({ state: 'frozen', xSplit: 0, ySplit: 6 });
   expect(sheet.pageSetup.orientation).toBe('landscape');
   const rows = [];
   sheet.eachRow(row => {
@@ -90,6 +90,14 @@ test('Selected schedule can export styled XLSX and PDF repeatedly', async ({ pag
   expect(contactRows[0]).toEqual(['ФИО', ...Object.keys(contacts)]);
   expect(contactRows[1]).toEqual(['Сотрудник 1', ...Object.values(contacts)]);
   expect(contactRows[3][0]).toBe('Сотрудник без смен');
+  expect(sheet.getCell('B20').value).toBe('Составил');
+  for (const [column, label] of [['B', 'Должность'], ['L', 'Подпись'], ['S', 'ФИО']]) {
+    const field = sheet.getCell(column + '21');
+    expect(field.value).toBeNull();
+    expect(field.border.bottom.style).toBe('thin');
+    expect(sheet.getCell(column + '22').value).toBe(label);
+  }
+  expect(sheet.pageSetup.printArea).toBe('B2:AG22');
 
   const pdf = await download('PDF');
   expect(pdf.suggestedFilename()).toBe('дежурство-02-12-2026_12-00-00.pdf');
