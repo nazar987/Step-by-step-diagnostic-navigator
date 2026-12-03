@@ -4,7 +4,7 @@
 
 **React · JavaScript · Electron · Capacitor · Vite · Playwright**
 
-[Скачать v0.4.0](https://github.com/nazar987/Step-by-step-diagnostic-navigator/releases/tag/v0.4.0) · [Разработка и сборка](docs/DEVELOPMENT.md) · [Продолжить на другом компьютере](HANDOFF.md)
+[Скачать v0.4.1](https://github.com/nazar987/Step-by-step-diagnostic-navigator/releases/tag/v0.4.1) · [Разработка и сборка](docs/DEVELOPMENT.md) · [Продолжить на другом компьютере](HANDOFF.md)
 
 ![Вопрос диагностики и полная панель индикации на ПК](docs/screenshots/desktop.png)
 
@@ -28,7 +28,8 @@
 ### График дежурств
 
 - **Адаптивный календарь** с закреплёнными именами сотрудников и сводкой дежурных на сегодня. Шрифты Golos Text и Lora входят в сборку.
-- **Экспорт месяца в Excel и PDF.** Под графиком размещаются контакты из карточек сотрудников. Короткое имя файла содержит дату и время, а номер отличает повторные выгрузки в одну секунду.
+- **Редактирование графика включается отдельной кнопкой.** Для изменения контактов используйте кнопку «Редактировать сотрудников» под списком.
+- **Экспорт месяца в Excel и PDF.** Под графиком размещаются контакты и поля для подписи составителя. В Excel строки с датами закреплены, столбцы прокручиваются свободно. Короткое имя файла содержит дату и время, а номер отличает повторные выгрузки в одну секунду.
 - **Резервная копия JSON** сохраняет график за все месяцы и контакты. Из копии можно восстановить данные.
 - **Сопряжение Windows и Android** по локальной сети. Код состоит из 25 знаков в пяти группах. Приложение принимает ввод без дефисов и в любом регистре. После обрыва связи пара переподключается автоматически и передаёт накопившиеся правки.
 
@@ -48,9 +49,9 @@
 
 | Платформа | Файл |
 | --- | --- |
-| Windows x64, portable | [DC-Navigator-0.4.0-Windows-x64.exe](https://github.com/nazar987/Step-by-step-diagnostic-navigator/releases/download/v0.4.0/DC-Navigator-0.4.0-Windows-x64.exe) |
-| Android 7.0+ (API 24), актуальный WebView | [DC-Navigator-0.4.0-Android.apk](https://github.com/nazar987/Step-by-step-diagnostic-navigator/releases/download/v0.4.0/DC-Navigator-0.4.0-Android.apk) |
-| Контрольные суммы | [SHA256SUMS.txt](https://github.com/nazar987/Step-by-step-diagnostic-navigator/releases/download/v0.4.0/SHA256SUMS.txt) |
+| Windows x64, portable | [DC-Navigator-0.4.1-Windows-x64.exe](https://github.com/nazar987/Step-by-step-diagnostic-navigator/releases/download/v0.4.1/DC-Navigator-0.4.1-Windows-x64.exe) |
+| Android 7.0+ (API 24), актуальный WebView | [DC-Navigator-0.4.1-Android.apk](https://github.com/nazar987/Step-by-step-diagnostic-navigator/releases/download/v0.4.1/DC-Navigator-0.4.1-Android.apk) |
+| Контрольные суммы | [SHA256SUMS.txt](https://github.com/nazar987/Step-by-step-diagnostic-navigator/releases/download/v0.4.1/SHA256SUMS.txt) |
 
 Переносимая сборка Windows распространяется без подписи издателя. Android APK подписан ключом выпуска.
 

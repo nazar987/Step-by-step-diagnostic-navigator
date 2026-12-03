@@ -17,7 +17,7 @@ Desktop из production-сборки: `npm run desktop`.
 
 При первом desktop-запуске скрипт автоматически загружает официальный бинарник Electron, если он ещё не установлен. После загрузки приложение работает локально.
 
-Команда `npm run desktop:pack` создаёт переносимый `release/DC-Navigator-0.4.0-Windows-x64.exe`. EXE распространяется без подписи издателя.
+Команда `npm run desktop:pack` создаёт переносимый `release/DC-Navigator-0.4.1-Windows-x64.exe`. EXE распространяется без подписи издателя.
 
 ## Android
 
@@ -114,10 +114,10 @@ node scripts/test-desktop.mjs
 
 Набор проверок включает 30 модульных тестов, 25 браузерных сценариев на ширинах от 320 до 1920 px, загрузку production-сборки Electron и работу APK в Android-эмуляторе.
 
-## Выпуск 0.4.0
+## Выпуск 0.4.1
 
-- Переносимый `DC-Navigator-0.4.0-Windows-x64.exe` для Windows x64.
-- Подписанный `DC-Navigator-0.4.0-Android.apk` для Android 7.0+ (API 24) с актуальным Android System WebView.
+- Переносимый `DC-Navigator-0.4.1-Windows-x64.exe` для Windows x64.
+- Подписанный `DC-Navigator-0.4.1-Android.apk` для Android 7.0+ (API 24) с актуальным Android System WebView.
 - Контрольные суммы файлов: `SHA256SUMS.txt` рядом со сборками на странице релиза.
 - Версии в `package.json`, `package-lock.json` и `android/app/build.gradle` должны совпадать; `versionCode` Android увеличивается при обновлениях.
 
@@ -132,7 +132,7 @@ Workflow `.github/workflows/build-android.yml` запускается вручн
 локально в PowerShell 7:
 
 ```powershell
-./scripts/sign-android.ps1 -UnsignedApk ./release/android/DC-Navigator-0.4.0-Android-unsigned.apk -OutputApk ./release/android/DC-Navigator-0.4.0-Android.apk -JavaBin 'C:/path/to/jdk/bin' -BuildTools 'C:/path/to/android-sdk/build-tools/36.0.0'
+./scripts/sign-android.ps1 -UnsignedApk ./release/android/DC-Navigator-0.4.1-Android-unsigned.apk -OutputApk ./release/android/DC-Navigator-0.4.1-Android.apk -JavaBin 'C:/path/to/jdk/bin' -BuildTools 'C:/path/to/android-sdk/build-tools/36.0.0'
 ```
 
 Скрипт выравнивает APK, подписывает его и проверяет подпись и выравнивание.
