@@ -22,9 +22,13 @@ test('Main menu opens both sections on a phone and stays accessible from either 
   await expect(schedule.getByRole('heading', { name: 'График дежурств', exact: true })).toBeVisible();
   await expect(schedule.getByRole('button', { name: 'Сегодня', exact: true })).toBeInViewport();
   await expect(home).toBeInViewport();
+  await schedule.getByRole('button', { name: 'Редактировать график', exact: true }).click();
+  await expect(schedule.getByRole('button', { name: 'Завершить редактирование', exact: true })).toBeVisible();
   await home.click();
   await expect(navigator).toBeVisible();
   await expect(duty).toBeVisible();
+  await duty.click();
+  await expect(schedule.getByRole('button', { name: 'Редактировать график', exact: true })).toBeVisible();
 });
 
 test('Mobile calendar shows the selected period and brings today next to the frozen names', async ({ page }) => {
@@ -66,9 +70,26 @@ test('Mobile calendar shows the selected period and brings today next to the fro
     };
   })).toEqual({ scrolled: true, namesFrozen: true, todayUnobstructed: true, fitsViewport: true });
 
-  await schedule.getByRole('button', { name: 'Сотрудник 2, 30 декабря 2026: Дежурство', exact: true }).click();
+  const assigned = 'Сотрудник 2, 30 декабря 2026: Дежурство';
+  const assignedCell = schedule.getByRole('cell', { name: assigned, exact: true });
+  const assignedButton = schedule.getByRole('button', { name: assigned, exact: true });
+  const shiftEditor = schedule.getByRole('dialog', { name: 'Отметка в графике', exact: true });
+  await expect(assignedButton).toHaveCount(0);
+  await assignedCell.click();
+  await expect(shiftEditor).toHaveCount(0);
+  await expect(summary).toContainText('Сотрудник 2');
+
+  await schedule.getByRole('button', { name: 'Редактировать график', exact: true }).click();
+  await assignedButton.click();
+  await expect(shiftEditor).toBeVisible();
   await schedule.getByRole('button', { name: 'Без отметки', exact: true }).click();
   await expect(summary).toContainText('Дежурный не назначен');
+
+  await schedule.getByRole('button', { name: 'Завершить редактирование', exact: true }).click();
+  const empty = 'Сотрудник 2, 30 декабря 2026: Без отметки';
+  await expect(schedule.getByRole('button', { name: empty, exact: true })).toHaveCount(0);
+  await schedule.getByRole('cell', { name: empty, exact: true }).click();
+  await expect(shiftEditor).toHaveCount(0);
 });
 
 test('Schedule edits survive reload and can be restored from a downloaded copy', async ({ page }) => {
@@ -78,20 +99,30 @@ test('Schedule edits survive reload and can be restored from a downloaded copy',
 
   const schedule = page.frameLocator(dutyFrame);
   const name = 'Иванов Иван';
-  const empty = schedule.getByRole('button', { name: `${name}, 1 декабря 2026: Без отметки`, exact: true });
-  const assigned = schedule.getByRole('button', { name: `${name}, 1 декабря 2026: Дежурство`, exact: true });
+  const empty = `${name}, 1 декабря 2026: Без отметки`;
+  const assigned = `${name}, 1 декабря 2026: Дежурство`;
+  const shift = (role, name) => schedule.getByRole(role, { name, exact: true });
+  const edit = schedule.getByRole('button', { name: 'Редактировать график', exact: true });
+  const finish = schedule.getByRole('button', { name: 'Завершить редактирование', exact: true });
   const data = schedule.getByRole('button', { name: 'Данные', exact: true });
   await expect(schedule.getByRole('heading', { name: 'Декабрь 2026' })).toBeVisible();
-  await schedule.getByRole('button', { name: 'Сотрудник 1', exact: true }).click();
+  const manage = schedule.getByRole('button', { name: 'Редактировать сотрудников', exact: true });
+  await manage.click();
+  const employees = schedule.getByRole('dialog', { name: 'Управление сотрудниками', exact: true });
+  await employees.getByRole('combobox', { name: 'Сотрудник', exact: true }).selectOption({ label: 'Сотрудник 1' });
+  await employees.getByRole('button', { name: 'Изменить данные', exact: true }).click();
   const employee = schedule.getByRole('dialog', { name: 'Данные сотрудника' });
   await employee.getByRole('textbox', { name: 'ФИО', exact: true }).fill(name);
   await employee.getByRole('button', { name: 'Сохранить', exact: true }).click();
-  await expect(schedule.getByRole('rowheader', { name, exact: true })).toBeVisible();
-  await empty.click();
+  await expect(manage).toBeFocused();
+  await expect(schedule.locator('#schedule').getByRole('rowheader', { name, exact: true })).toBeVisible();
+  await edit.click();
+  await shift('button', empty).click();
   await schedule.getByRole('button', { name: 'Х · Дежурство', exact: true }).click();
-  await expect(assigned).toBeVisible();
+  await expect(shift('button', assigned)).toBeVisible();
   await page.reload();
-  await expect(assigned).toBeVisible();
+  await expect(shift('cell', assigned)).toBeVisible();
+  await expect(shift('button', assigned)).toHaveCount(0);
 
   await data.click();
   const downloadCopy = schedule.getByRole('button', { name: 'Скачать копию', exact: true });
@@ -107,9 +138,11 @@ test('Schedule edits survive reload and can be restored from a downloaded copy',
   expect(savedBackup.checksum).toMatch(/^sha256:[a-f0-9]{64}$/);
   await schedule.getByRole('button', { name: 'Закрыть', exact: true }).click();
 
-  await assigned.click();
+  await edit.click();
+  await shift('button', assigned).click();
   await schedule.getByRole('button', { name: 'Без отметки', exact: true }).click();
-  await expect(empty).toBeVisible();
+  await finish.click();
+  await expect(shift('cell', empty)).toBeVisible();
   await data.click();
   const file = schedule.locator('input[type="file"]');
   savedBackup.shifts['sample-1']['2026-12-01'] = 'В';
@@ -122,5 +155,5 @@ test('Schedule edits survive reload and can be restored from a downloaded copy',
   await expect(schedule.getByRole('dialog', { name: 'Восстановление из копии' })).toHaveCount(0);
   await file.setInputFiles(await download.path());
   await schedule.getByRole('dialog', { name: 'Восстановление из копии' }).getByRole('button', { name: 'Заменить', exact: true }).click();
-  await expect(assigned).toBeVisible();
+  await expect(shift('cell', assigned)).toBeVisible();
 });

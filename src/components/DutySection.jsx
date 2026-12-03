@@ -98,6 +98,9 @@ export default function DutySection({ active, api }) {
   const syncButton = useRef(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const { status, syncError, conflicts, send } = useDutyFrame(frame, api);
+  useEffect(() => {
+    if (!active) send('lock-schedule');
+  }, [active, send]);
 
   const caption = conflicts.length
     ? 'Конфликты · ' + conflicts.length

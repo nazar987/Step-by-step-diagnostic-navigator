@@ -21,6 +21,7 @@
       --forest: #102923;
       --brass: #d6b17a;
       --weekend: #f5eddf;
+      --weekend-header: var(--weekend);
       --weekend-ink: #75562f;
       --today: #e7f0e9;
       font: 16px/1.45 var(--duty-ui-font);
@@ -116,7 +117,6 @@
     .button.primary:hover { border-color: var(--accent-deep); background: var(--accent-deep); }
     .button.danger { color: #983d3e; }
     .button.danger:hover { background: #fff0ef; border-color: #d7aaa3; }
-    .button-icon { font-size: 1rem; line-height: 1; }
 
     .month-tools, .month-step { display: flex; align-items: center; gap: 8px; }
     .month-tools { flex-wrap: wrap; }
@@ -129,6 +129,9 @@
     .chevron-down { width: 7px; height: 7px; margin-top: -3px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
     .current-button { white-space: nowrap; background: #f1f5ee; border-color: #cedbcf; }
     .scroll-hint { padding: 0 16px 10px; color: var(--muted); font-size: .76rem; }
+    .schedule-edit { white-space: nowrap; }
+    .schedule-edit-hint { padding: 0 16px 10px; color: var(--accent-deep); font-size: .82rem; }
+    .schedule-panel[data-editing] .table-scroll { border-block-color: #7aa68d; }
 
     .table-scroll {
       max-height: min(52vh, 550px);
@@ -165,6 +168,7 @@
     .schedule thead .pin { z-index: 3; background: #efece1; font-size: .82rem; font-weight: 650; }
     .schedule tbody tr:nth-child(even) > :not(.weekend, .today) { background: #faf8f2; }
     .schedule .weekend { background: var(--weekend); }
+    .schedule thead .weekend:not(.today) { background: var(--weekend-header); }
     .schedule .weekend .weekday { color: var(--weekend-ink); }
     .schedule .today { background: var(--today); }
     .schedule .today { box-shadow: inset 1px 0 #92b39a69, inset -1px 0 #92b39a69; }
@@ -172,12 +176,12 @@
     .schedule .day-number { display: grid; place-items: center; width: 26px; height: 26px; margin: auto; font-size: .89rem; font-variant-numeric: tabular-nums; }
     .schedule .today .day-number { border-radius: 8px; color: #fff; background: var(--accent); box-shadow: 0 2px 3px #153c2835; }
     .schedule .weekday { display: block; margin-top: 1px; color: var(--muted); font-size: .71rem; font-weight: 500; }
-    .cell-button, .name-button { width: 100%; min-height: 54px; padding: 0; border: 0; background: transparent; color: var(--ink); }
-    .cell-button { display: grid; place-items: center; }
+    .cell-button, .cell-value, .schedule-person { width: 100%; min-height: 54px; padding: 0; border: 0; background: transparent; color: var(--ink); }
+    .cell-button, .cell-value { display: grid; place-items: center; }
     .cell-button:hover { background: #406d4b14; }
     .cell-button:focus-visible { outline-offset: -3px; }
-    .cell-button.sync-conflict { position: relative; box-shadow: inset 0 0 0 1px #bc7b32; }
-    .cell-button.sync-conflict::after {
+    .sync-conflict { position: relative; box-shadow: inset 0 0 0 1px #bc7b32; }
+    .sync-conflict::after {
       content: '';
       position: absolute;
       top: 5px;
@@ -210,8 +214,7 @@
     .mark-vacation { color: #523a69; background: #e9e0f2; }
     .mark-study { color: #244b68; background: #dbe8f3; }
     .mark-unpaid { color: #494640; background: #e9e7e2; }
-    .name-button { display: flex; align-items: center; gap: 9px; text-align: left; font-size: .86rem; font-weight: 650; }
-    .name-button:hover .employee-name { color: var(--accent); text-decoration: underline; }
+    .schedule-person { display: flex; align-items: center; gap: 9px; text-align: left; font-size: .86rem; font-weight: 650; }
     .employee-initials, .contact-avatar {
       display: grid;
       place-items: center;
@@ -235,48 +238,31 @@
     .calendar-source { margin: -6px 0 16px; color: var(--muted); font-size: .8rem; }
 
     .contacts-panel .panel-head { padding-bottom: 14px; }
-    .contacts-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-      gap: 12px;
-      margin: 0;
-      padding: 0 22px 22px;
-      list-style: none;
-    }
-    .contact-card {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: "contact edit" "details details";
-      align-items: start;
-      align-content: start;
-      column-gap: 12px;
-      row-gap: 9px;
-      min-width: 0;
-      padding: 14px 16px;
+    .contacts-content { padding: 0 22px; }
+    .contacts-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: separate;
+      border-spacing: 0;
       border: 1px solid var(--line);
-      border-radius: 13px;
-      background: linear-gradient(115deg, #fcfaf4, #fafaf4);
-    }
-    .contact-card-header { grid-area: contact; display: flex; align-items: center; align-self: center; gap: 10px; min-width: 0; }
-    .contact-avatar { flex-basis: 38px; height: 38px; border: 1px solid #e4d8c3; border-radius: 10px; color: #35594b; background: #f0eadc; }
-    .contact-name { min-width: 0; overflow-wrap: anywhere; font-size: .95rem; font-weight: 650; line-height: 1.35; }
-    .contact-details {
-      grid-area: details;
-      display: grid;
-      grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
-      gap: 6px 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--line);
+      border-radius: 12px;
       font-size: .83rem;
     }
-    .contact-details dt, .contact-empty { color: var(--muted); }
-    .contact-details dt, .contact-details dd { overflow-wrap: anywhere; }
-    .contact-details dd { font-variant-numeric: tabular-nums; }
-    .contact-empty { font-size: .8rem; }
-    .contact-card .contact-empty { grid-area: details; align-self: center; }
-    .contacts-grid > .contact-empty { grid-column: 1 / -1; padding: 14px 16px; border: 1px dashed var(--border); border-radius: 12px; }
-    .contact-card-actions { grid-area: edit; justify-self: end; }
-    .contact-card-actions .button { min-height: 40px; padding: 6px 11px; border-color: #dbdcd0; border-radius: 8px; background: #fffefa; font-size: .8rem; }
+    .contacts-table th, .contacts-table td { padding: 12px; text-align: left; overflow-wrap: anywhere; }
+    .contacts-table thead th { background: #f3f0e8; font-size: .78rem; font-weight: 650; color: var(--muted); }
+    .contacts-table thead th:first-child { width: 21%; border-top-left-radius: 11px; }
+    .contacts-table thead th:last-child { border-top-right-radius: 11px; }
+    .contacts-table tbody tr > * { border-top: 1px solid var(--line); }
+    .contacts-table tbody tr:nth-child(even) { background: #faf8f2; }
+    .contacts-table tbody tr:last-child > :first-child { border-bottom-left-radius: 11px; }
+    .contacts-table tbody tr:last-child > :last-child { border-bottom-right-radius: 11px; }
+    .contact-person { display: flex; align-items: center; gap: 9px; }
+    .contact-avatar { flex-basis: 33px; height: 33px; border: 1px solid #e4d8c3; border-radius: 9px; color: #35594b; background: #f0eadc; }
+    .contact-name { min-width: 0; overflow-wrap: anywhere; font-size: .95rem; font-weight: 650; line-height: 1.35; }
+    .contact-field-value { font-variant-numeric: tabular-nums; }
+    .contact-field-label, .contact-no-details { display: none; }
+    .contact-empty { padding: 14px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); font-size: .84rem; }
+    .contacts-foot { display: flex; justify-content: flex-end; padding: 14px 22px 20px; }
     .notice { margin-bottom: 14px; padding: 11px 14px; border: 1px solid #dfcb94; border-radius: 9px; color: #68471a; background: #fff4d7; font-size: .86rem; }
 
     .overlay { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow: auto; padding: 12px; background: #10251bc7; }
@@ -306,6 +292,8 @@
     .form-grid label { display: block; font-size: .84rem; font-weight: 600; }
     .form-grid .wide { grid-column: 1 / -1; }
     .form-grid .control { display: block; width: 100%; margin-top: 5px; background: #fdfcf8; font-weight: 400; }
+    .employee-picker-field { grid-template-columns: minmax(0, 1fr); }
+    .employee-picker-field select { min-width: 0; }
     .dialog-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
     .dialog-actions .save { margin-left: auto; }
     .report-export { margin-top: 19px; padding: 14px; border: 1px solid #e4dfd1; border-radius: 12px; background: #f8f6ee; }
@@ -318,6 +306,14 @@
     .dialog #data-error { background: #f9eeea; color: #843e34; }
     .dialog #data-status { background: #edf2e8; color: #315746; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    @media (width > 760px) {
+      :root {
+        --weekend: #f2e3bf;
+        --weekend-header: #ecd3a0;
+        --weekend-ink: #61451f;
+      }
+    }
 
     @media (max-width: 760px) {
       .masthead .wrap { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 14px; padding-block: 23px 36px; }
@@ -336,17 +332,40 @@
       .button.step { width: 44px; }
       .period-button { padding-inline: 9px; }
       .current-button { padding-inline: 9px; }
+      .schedule-edit { width: 100%; }
       .schedule-panel { --name-width: 119px; --day-width: 44px; }
       .schedule .pin { padding-inline: 8px; }
       .schedule .employee-initials { display: none; }
       .schedule thead th { height: 54px; }
-      .name-button { font-size: .8rem; }
-      .cell-button, .name-button { min-height: 48px; }
+      .schedule-person { font-size: .8rem; }
+      .cell-button, .cell-value, .schedule-person { min-height: 48px; }
       .schedule-foot { padding: 11px 12px; }
       .contacts-panel .panel-head { padding-bottom: 10px; }
-      .contacts-grid { padding: 0 12px 12px; }
-      .contact-card { padding: 12px; }
-      .contact-card-actions .button { min-height: 44px; }
+      .contacts-content { padding: 0 12px; }
+      .contacts-table, .contacts-table tbody { display: block; border: 0; }
+      .contacts-table thead, .contacts-table tbody .contact-field-empty {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+      }
+      .contacts-table tbody tr {
+        display: block;
+        margin-bottom: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--subtle);
+      }
+      .contacts-table tbody tr > * { border: 0; }
+      .contacts-table tbody th { display: block; padding: 0; }
+      .contacts-table tbody td { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 9px; padding: 7px 0 0; }
+      .contact-field-label { display: block; color: var(--muted); }
+      .contact-no-details { display: block; margin-top: 8px; color: var(--muted); font-size: .8rem; font-weight: 400; }
+      .contacts-foot { padding: 4px 12px 13px; }
+      .contacts-foot .button { width: 100%; }
       .overlay { place-items: end center; }
       .dialog.confirmation, .dialog.period-picker { margin: auto auto 12px; }
     }
@@ -354,9 +373,6 @@
     @media (max-width: 460px) {
       .month-step { flex: 1; }
       .period-button { flex: 1; }
-      .add-long { display: none; }
-      .contact-card { grid-template-areas: "contact contact" "details edit"; }
-      .contact-card:has(.contact-details) { grid-template-areas: "contact contact" "details details" "edit edit"; }
       .shift-options { grid-template-columns: 1fr; }
       .dialog { padding: 17px; }
       input.control, select.control { font-size: 1rem; }
@@ -394,8 +410,10 @@
             <button type="button" class="button step" id="next" aria-label="Следующий месяц">›</button>
           </div>
           <button type="button" class="button current-button" id="current" title="Перейти к сегодняшнему дню">Сегодня</button>
+          <button type="button" class="button schedule-edit" id="schedule-edit" aria-controls="schedule">Редактировать график</button>
         </div>
       </div>
+      <p class="schedule-edit-hint" id="schedule-edit-hint" hidden>Выберите ячейку, чтобы изменить отметку.</p>
       <p class="scroll-hint" id="schedule-scroll-hint" hidden>Листайте дни по горизонтали</p>
       <div class="table-scroll" id="schedule-scroll" tabindex="0" role="region" aria-labelledby="schedule-title">
         <table class="schedule" id="schedule" aria-labelledby="schedule-title"></table>
@@ -417,9 +435,26 @@
     <section class="panel contacts-panel" aria-labelledby="contacts-title">
       <div class="panel-head">
         <h2 id="contacts-title">Сотрудники</h2>
-        <button class="button primary" type="button" id="add-employee" aria-label="Добавить сотрудника"><span class="button-icon" aria-hidden="true">+</span> Добавить<span class="add-long"> сотрудника</span></button>
       </div>
-      <ul class="contacts-grid" id="contacts"></ul>
+      <div class="contacts-content">
+        <p class="contact-empty" id="contacts-empty" hidden>Сотрудников пока нет.</p>
+        <table class="contacts-table" id="contacts" role="table" aria-labelledby="contacts-title">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col">ФИО</th>
+              <th scope="col">Населённый пункт</th>
+              <th scope="col">Улица</th>
+              <th scope="col">Дом, квартира</th>
+              <th scope="col">Мобильный телефон</th>
+              <th scope="col">Ж. д. / городской телефон</th>
+            </tr>
+          </thead>
+          <tbody id="contact-rows" role="rowgroup"></tbody>
+        </table>
+      </div>
+      <div class="contacts-foot">
+        <button class="button primary" type="button" id="manage-employees" aria-haspopup="dialog">Редактировать сотрудников</button>
+      </div>
     </section>
   </main>
 
@@ -443,6 +478,16 @@
       <div id="shift-editor" hidden>
         <p id="shift-caption"></p>
         <div class="shift-options" id="shift-options"></div>
+      </div>
+      <div id="employee-manager" hidden>
+        <p id="employee-manager-empty" hidden>Сотрудников пока нет.</p>
+        <div class="form-grid employee-picker-field" id="employee-picker-field">
+          <label for="employee-picker">Сотрудник <select class="control" id="employee-picker"></select></label>
+        </div>
+        <div class="dialog-actions">
+          <button class="button" type="button" id="edit-selected-employee">Изменить данные</button>
+          <button class="button primary" type="button" id="add-employee">Добавить сотрудника</button>
+        </div>
       </div>
       <form id="employee-editor" hidden>
         <div class="form-grid">
@@ -526,8 +571,11 @@
     const overlay = byId('overlay');
     const confirmation = byId('confirmation');
     const employeeForm = byId('employee-editor');
+    const employeePicker = byId('employee-picker');
+    const editSelectedEmployee = byId('edit-selected-employee');
     let editingEmployee = null;
     let activeEditor = '';
+    let editingSchedule = false;
     let focusOnClose = null;
     let storageUnavailable = false;
     let storageDamaged = false;
@@ -845,31 +893,32 @@
         const row = node('tr');
         const name = node('th', 'pin');
         name.scope = 'row';
-        const nameButton = button('name-button');
+        const person = node('span', 'schedule-person');
         const initials = node('span', 'employee-initials', employeeInitials(employee.name));
         initials.setAttribute('aria-hidden', 'true');
-        nameButton.append(initials, node('span', 'employee-name', employee.name));
-        nameButton.title = 'Редактировать данные: ' + employee.name;
-        nameButton.dataset.employee = employee.id;
-        nameButton.addEventListener('click', () => openEmployee(employee.id));
-        name.appendChild(nameButton);
+        person.append(initials, node('span', 'employee-name', employee.name));
+        name.appendChild(person);
         row.appendChild(name);
         const shifts = state.shifts[employee.id] || {};
         days.forEach(day => {
           const cell = node('td', day.off ? 'weekend' : '');
           if (day.today) cell.classList.add('today');
           const code = shifts[day.key] || '';
-          const mark = button('cell-button' + (code === 'Х' ? ' duty' : ''));
+          const mark = editingSchedule ? button('cell-button') : node('span', 'cell-value');
+          const label = employee.name + ', ' + day.label + ': ' + statuses.get(code);
+          const target = editingSchedule ? mark : cell;
+          target.setAttribute('aria-label', label);
           if (conflictKeys.has('shift/' + employee.id + '/' + day.key)) {
             mark.classList.add('sync-conflict');
-            mark.setAttribute('aria-description', 'Есть конфликт синхронизации');
+            target.setAttribute('aria-description', 'Есть конфликт синхронизации');
             mark.title = 'Есть конфликт синхронизации';
           }
           mark.appendChild(shiftMark(code));
-          mark.dataset.employee = employee.id;
-          mark.dataset.date = day.key;
-          mark.setAttribute('aria-label', employee.name + ', ' + day.label + ': ' + statuses.get(code));
-          mark.addEventListener('click', () => openShift(employee.id, day));
+          if (editingSchedule) {
+            mark.dataset.employee = employee.id;
+            mark.dataset.date = day.key;
+            mark.addEventListener('click', () => openShift(employee.id, day));
+          }
           cell.appendChild(mark);
           row.appendChild(cell);
         });
@@ -887,6 +936,18 @@
       byId('schedule-scroll-hint').hidden = scroller.scrollWidth <= scroller.clientWidth + 1;
     }
 
+    function setScheduleEditing(value) {
+      if (editingSchedule === value) return;
+      editingSchedule = value;
+      if (!value && activeEditor === 'shift-editor') closeEditor();
+      const toggle = byId('schedule-edit');
+      toggle.textContent = value ? 'Завершить редактирование' : 'Редактировать график';
+      toggle.classList.toggle('primary', value);
+      toggle.closest('.schedule-panel').toggleAttribute('data-editing', value);
+      byId('schedule-edit-hint').hidden = !value;
+      renderSchedule(false);
+    }
+
     function appendEmptyRow(body, count, label) {
       const row = node('tr');
       const cell = node('td', 'empty', label);
@@ -896,30 +957,65 @@
     }
 
     function renderContacts() {
-      const contacts = byId('contacts');
-      contacts.textContent = '';
+      const rows = byId('contact-rows');
+      rows.textContent = '';
+      const hasEmployees = state.employees.length > 0;
+      byId('contacts').hidden = !hasEmployees;
+      byId('contacts-empty').hidden = hasEmployees;
       state.employees.forEach(employee => {
-        const card = node('li', 'contact-card');
-        const header = node('div', 'contact-card-header');
+        const row = node('tr');
+        row.setAttribute('role', 'row');
+        const header = node('th');
+        header.scope = 'row';
+        header.setAttribute('role', 'rowheader');
+        const person = node('div', 'contact-person');
         const avatar = node('span', 'contact-avatar', employeeInitials(employee.name));
         avatar.setAttribute('aria-hidden', 'true');
-        header.append(avatar, node('h3', 'contact-name', employee.name));
+        person.append(avatar, node('span', 'contact-name', employee.name));
+        header.appendChild(person);
+        row.appendChild(header);
 
-        const details = node('dl', 'contact-details');
+        let hasDetails = false;
         for (const [field, label] of Object.entries(contactLabels)) {
-          if (employee[field]) details.append(node('dt', '', label), node('dd', '', employee[field]));
+          const value = employee[field];
+          const cell = node('td', value ? '' : 'contact-field-empty');
+          cell.setAttribute('role', 'cell');
+          const fieldLabel = node('span', 'contact-field-label', label);
+          fieldLabel.setAttribute('aria-hidden', 'true');
+          cell.append(fieldLabel, node('span', 'contact-field-value', value || '—'));
+          row.appendChild(cell);
+          hasDetails ||= Boolean(value);
         }
-
-        const actions = node('div', 'contact-card-actions');
-        const edit = button('button', 'Изменить');
-        edit.dataset.employee = employee.id;
-        edit.setAttribute('aria-label', 'Изменить данные: ' + employee.name);
-        edit.addEventListener('click', () => openEmployee(employee.id));
-        actions.appendChild(edit);
-        card.append(header, details.childElementCount ? details : node('p', 'contact-empty', 'Контакты не указаны'), actions);
-        contacts.appendChild(card);
+        if (!hasDetails) {
+          header.appendChild(node('span', 'contact-no-details', 'Контакты не указаны'));
+        }
+        rows.appendChild(row);
       });
-      if (!state.employees.length) contacts.appendChild(node('li', 'contact-empty', 'Сотрудников пока нет.'));
+      if (activeEditor === 'employee-manager') renderEmployeePicker();
+    }
+
+    function renderEmployeePicker() {
+      const selected = employeePicker.value;
+      const focused = document.activeElement;
+      const placeholder = node('option', '', 'Выберите сотрудника');
+      placeholder.value = '';
+      employeePicker.replaceChildren(placeholder);
+      state.employees.forEach(({ id, name }) => {
+        const option = node('option', '', name);
+        option.value = id;
+        employeePicker.appendChild(option);
+      });
+      employeePicker.value = state.employees.some(employee => employee.id === selected) ? selected : '';
+      const hasEmployees = state.employees.length > 0;
+      employeePicker.disabled = !hasEmployees;
+      editSelectedEmployee.disabled = !employeePicker.value;
+      editSelectedEmployee.hidden = !hasEmployees;
+      byId('employee-picker-field').hidden = !hasEmployees;
+      byId('employee-manager-empty').hidden = hasEmployees;
+      if (activeEditor === 'employee-manager' &&
+          ((!hasEmployees && focused === employeePicker) || (editSelectedEmployee.disabled && focused === editSelectedEmployee))) {
+        (hasEmployees ? employeePicker : byId('add-employee')).focus();
+      }
     }
 
     function chooseMonth(y, m, follow) {
@@ -961,10 +1057,10 @@
     }
 
     function openEditor(editor, title) {
-      focusOnClose = document.activeElement;
+      if (!activeEditor) focusOnClose = document.activeElement;
       activeEditor = editor;
       byId('dialog-title').textContent = title;
-      ['shift-editor', 'employee-editor', 'data-editor'].forEach(id => { byId(id).hidden = id !== editor; });
+      ['shift-editor', 'employee-manager', 'employee-editor', 'data-editor'].forEach(id => { byId(id).hidden = id !== editor; });
       overlay.hidden = false;
       overlay.firstElementChild.focus();
       document.body.classList.add('modal-open');
@@ -1001,6 +1097,7 @@
     }
 
     function openShift(id, day) {
+      if (!editingSchedule) return;
       const employee = state.employees.find(item => item.id === id);
       if (!employee) return;
       const selected = (state.shifts[id] || {})[day.key] || '';
@@ -1031,6 +1128,17 @@
       options.querySelector('.active').focus();
     }
 
+    function openEmployeeManager() {
+      if (refreshState()) {
+        renderSchedule(false);
+        renderContacts();
+        showStorageStatus();
+      }
+      renderEmployeePicker();
+      openEditor('employee-manager', 'Управление сотрудниками');
+      (employeePicker.disabled ? byId('add-employee') : employeePicker).focus();
+    }
+
     function openEmployee(id) {
       const employee = id ? state.employees.find(item => item.id === id) : blankEmployee('', '');
       if (!employee) return;
@@ -1054,19 +1162,20 @@
       const id = editingEmployee || 'e-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
       const index = state.employees.findIndex(item => item.id === id);
       if (editingEmployee && index === -1) {
-        closeEditor(byId('add-employee'));
+        renderSchedule(false);
+        renderContacts();
+        closeEditor();
         return;
       }
       const employee = { id: id };
       employeeFields.forEach(field => { employee[field] = employeeForm.elements[field].value.trim(); });
       if (index === -1) state.employees.push(employee);
       else state.employees[index] = employee;
-      const container = focusOnClose && byId('schedule').contains(focusOnClose) ? byId('schedule') : byId('contacts');
       saveState();
       renderSchedule(false);
       renderContacts();
       byId('announcement').textContent = 'Данные сотрудника обновлены.';
-      closeEditor(container.querySelector('[data-employee="' + id + '"]') || byId('add-employee'));
+      closeEditor();
     }
 
     async function removeEmployee() {
@@ -1080,7 +1189,7 @@
       saveState();
       renderSchedule(false);
       renderContacts();
-      closeEditor(byId('add-employee'));
+      closeEditor();
     }
 
     function resetDataFeedback() {
@@ -1125,6 +1234,7 @@
           (frameOrigin !== '*' && event.origin !== frameOrigin)) return;
       try {
         if (data.type === 'ping') sendFrame('ready');
+        else if (data.type === 'lock-schedule') setScheduleEditing(false);
         else if (data.type === 'initialize') {
           byId('report-export').hidden = false;
           mobileSync = data.value.device === 'android';
@@ -1264,6 +1374,7 @@
     periodPicker.addEventListener('close', () => byId('period-button').focus({ preventScroll: true }));
     byId('previous').addEventListener('click', () => stepMonth(-1));
     byId('next').addEventListener('click', () => stepMonth(1));
+    byId('schedule-edit').addEventListener('click', () => setScheduleEditing(!editingSchedule));
     byId('current').addEventListener('click', () => {
       today = new Date();
       if (year === today.getFullYear() && month === today.getMonth()) {
@@ -1272,6 +1383,15 @@
         chooseMonth(today.getFullYear(), today.getMonth(), true);
       }
       revealToday(true);
+    });
+    byId('manage-employees').addEventListener('click', openEmployeeManager);
+    employeePicker.addEventListener('change', () => { editSelectedEmployee.disabled = !employeePicker.value; });
+    editSelectedEmployee.addEventListener('click', () => {
+      if (refreshState()) {
+        renderSchedule(false);
+        renderContacts();
+      }
+      if (employeePicker.value) openEmployee(employeePicker.value);
     });
     byId('add-employee').addEventListener('click', () => openEmployee(null));
     employeeForm.addEventListener('submit', submitEmployee);
@@ -1296,7 +1416,8 @@
       if (!activeEditor || confirmation.open) return;
       if (event.key === 'Escape') closeEditor();
       if (event.key !== 'Tab') return;
-      const controls = Array.from(overlay.querySelectorAll('button, input')).filter(control => control.getClientRects().length);
+      const controls = Array.from(overlay.querySelectorAll('button, input, select'))
+        .filter(control => !control.disabled && control.getClientRects().length);
       const first = controls[0];
       const last = controls[controls.length - 1];
       if (event.shiftKey && document.activeElement === first) {

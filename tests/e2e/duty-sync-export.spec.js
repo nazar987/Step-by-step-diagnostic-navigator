@@ -23,16 +23,39 @@ test('Selected schedule can export styled XLSX and PDF repeatedly', async ({ pag
     'Мобильный телефон': '0001234567',
     'Ж. д. / городской телефон': '02-03-04',
   };
-  await schedule.getByRole('button', { name: 'Сотрудник 1', exact: true }).click();
+  const manage = schedule.getByRole('button', { name: 'Редактировать сотрудников', exact: true });
+  const employees = schedule.getByRole('dialog', { name: 'Управление сотрудниками', exact: true });
+  await expect(manage).toHaveCount(1);
+  await expect(schedule.getByRole('button', { name: 'Добавить сотрудника', exact: true })).toHaveCount(0);
+  await manage.click();
+  await employees.getByRole('combobox', { name: 'Сотрудник', exact: true }).selectOption({ label: 'Сотрудник 1' });
+  await employees.getByRole('button', { name: 'Изменить данные', exact: true }).click();
   const employee = schedule.getByRole('dialog', { name: 'Данные сотрудника' });
   for (const [label, value] of Object.entries(contacts)) {
     await employee.getByLabel(label, { exact: true }).fill(value);
   }
   await employee.getByRole('button', { name: 'Сохранить', exact: true }).click();
-  await schedule.getByRole('button', { name: 'Добавить сотрудника', exact: true }).click();
+  await manage.click();
+  await employees.getByRole('button', { name: 'Добавить сотрудника', exact: true }).click();
   const newEmployee = schedule.getByRole('dialog', { name: 'Новый сотрудник' });
   await newEmployee.getByLabel('ФИО', { exact: true }).fill('Сотрудник без смен');
   await newEmployee.getByRole('button', { name: 'Сохранить', exact: true }).click();
+
+  const directory = schedule.getByRole('table', { name: 'Сотрудники', exact: true });
+  const headers = directory.getByRole('columnheader');
+  await expect(headers).toHaveText(['ФИО', ...Object.keys(contacts)]);
+  const positions = await headers.evaluateAll(cells => cells.map(cell => {
+    const { left, top } = cell.getBoundingClientRect();
+    return { left, top };
+  }));
+  expect(positions.every((position, index) => position.top === positions[0].top &&
+    (index === 0 || position.left > positions[index - 1].left))).toBe(true);
+  const contactCells = directory.getByRole('row').filter({ hasText: 'Сотрудник 1' }).getByRole('cell');
+  await expect(contactCells).toHaveCount(Object.keys(contacts).length);
+  for (const [index, value] of Object.values(contacts).entries()) {
+    await expect(contactCells.nth(index)).toContainText(value);
+  }
+
   await schedule.getByRole('button', { name: 'Данные', exact: true }).click();
 
   async function download(format) {
@@ -184,6 +207,8 @@ test('Offline devices merge separate shifts and resolve a same-cell conflict exp
   const first = await setupDevice(browser);
   const second = await setupDevice(browser);
   try {
+    await first.schedule.getByRole('button', { name: 'Редактировать график', exact: true }).click();
+    await second.schedule.getByRole('button', { name: 'Редактировать график', exact: true }).click();
     await setShift(first.schedule, 1, 'Х · Дежурство');
     await setShift(second.schedule, 1, 'В · Выходной');
     await setShift(second.schedule, 2, 'Х · Дежурство');
@@ -211,8 +236,8 @@ test('Offline devices merge separate shifts and resolve a same-cell conflict exp
     await second.deliver(first.document());
     await expect(second.page.getByRole('button', { name: 'Синхронизация графика' })).not.toContainText('Конфликты');
     await second.page.reload();
-    await expect(second.schedule.getByRole('button', { name: 'Сотрудник 1, 1 декабря 2026: Дежурство', exact: true })).toBeVisible();
-    await expect(second.schedule.getByRole('button', { name: 'Сотрудник 1, 2 декабря 2026: Дежурство', exact: true })).toBeVisible();
+    await expect(second.schedule.getByRole('cell', { name: 'Сотрудник 1, 1 декабря 2026: Дежурство', exact: true })).toBeVisible();
+    await expect(second.schedule.getByRole('cell', { name: 'Сотрудник 1, 2 декабря 2026: Дежурство', exact: true })).toBeVisible();
   } finally {
     await first.context.close();
     await second.context.close();
