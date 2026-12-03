@@ -195,6 +195,32 @@ function buildPdfContacts(employees) {
   };
 }
 
+function buildPdfSignature() {
+  const fields = ['Должность', '', 'Подпись', '', 'ФИО'];
+  return {
+    unbreakable: true,
+    margin: [0, 16, 0, 0],
+    stack: [
+      { text: 'Составил', fontSize: 10, bold: true, color: '#' + palette.dark },
+      {
+        table: {
+          widths: ['*', 12, 144, 12, '*'],
+          heights: [20, 12],
+          body: [
+            fields.map(label => ({ text: '', border: [false, false, false, Boolean(label)] })),
+            fields.map(text => ({ text, alignment: 'center', fontSize: 8, color: '#' + palette.muted })),
+          ],
+        },
+        layout: {
+          defaultBorder: false,
+          hLineWidth: () => 0.6,
+          hLineColor: () => '#' + palette.muted,
+        },
+      },
+    ],
+  };
+}
+
 async function buildPdf(report) {
   const [{ default: pdfMake }, { default: vfs }] = await Promise.all([
     import('pdfmake/build/pdfmake.js'),
@@ -232,12 +258,19 @@ async function buildPdf(report) {
     pageMargins: [28, 28, 28, 34],
     defaultStyle: { font: 'Roboto', fontSize: 9, color: '#' + palette.ink },
     footer: (page, pages) => ({
-      columns: [{ text: site }, { text: page + ' / ' + pages, alignment: 'right' }],
+      text: page + ' / ' + pages, alignment: 'right',
       margin: [28, 9], color: '#' + palette.muted, fontSize: 8,
     }),
     content: [
-      { text: 'График дежурств', fontSize: 22, bold: true, color: '#' + palette.dark },
-      { text: report.monthLabel + ' · ' + site, fontSize: 11, margin: [0, 4, 0, 15], color: '#' + palette.muted },
+      {
+        alignment: 'center',
+        margin: [0, 0, 0, 15],
+        stack: [
+          { text: 'График дежурств', fontSize: 22, bold: true, color: '#' + palette.dark },
+          { text: report.monthLabel, fontSize: 12, bold: true, margin: [0, 4, 0, 0] },
+          { text: site, fontSize: 10, margin: [0, 2, 0, 0], color: '#' + palette.muted },
+        ],
+      },
       {
         table: { headerRows: 1, dontBreakRows: true, keepWithHeaderRows: 1, widths: ['*', ...report.days.map(() => 18)], body },
         layout: {
@@ -249,6 +282,7 @@ async function buildPdf(report) {
       { text: legend, fontSize: 8, margin: [0, 12, 0, 4] },
       { text: calendarLegend, fontSize: 8, color: '#' + palette.muted },
       buildPdfContacts(report.employees),
+      buildPdfSignature(),
     ],
   }).getBlob();
 }
